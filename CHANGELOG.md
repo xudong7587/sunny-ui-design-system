@@ -1,3 +1,8 @@
+# Unreleased
+
+- 同步 SunnyTV Mac 玻璃不透明度：默认11%、0–100%、实时预览、键盘调节、独立持久化及跨标签同步。
+- 导出 GlassOpacityControl，保留实色无障碍回退；不改变非玻璃预设。
+
 # Changelog
 
 ## 2.1.0 — 2026-10-23

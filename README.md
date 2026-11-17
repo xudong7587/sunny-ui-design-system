@@ -4,7 +4,7 @@
 
 2.1 的玻璃是用户授权的设计扩展，单独放在 `liquid-glass.css/ts`，没有改写生成的 `preview.css` 和 `presets.ts`。内层聚焦面按外框实际圆角减去间距计算，保持同心；弹窗外侧不压暗。见[玻璃接入](docs/LIQUID-GLASS.md)和[2.1验证记录](docs/2.1.0-validation.md)。
 
-[设计规范](skills/sunny-ui-design/references/design-standard.md) · [接入说明](skills/sunny-ui-design/references/integration.md) · [AI 设计 Skill](skills/sunny-ui-design/SKILL.md) · [验证记录](docs/2.0.0-validation.md) · [版本变化](CHANGELOG.md)
+[官方网站](https://dunn.fun/sunnyui/) · [设计规范](skills/sunny-ui-design/references/design-standard.md) · [接入说明](skills/sunny-ui-design/references/integration.md) · [AI 设计 Skill](skills/sunny-ui-design/SKILL.md) · [验证记录](docs/2.0.0-validation.md) · [版本变化](CHANGELOG.md)
 
 2.1.0 下载：[安装包](https://github.com/xudong7587/sunny-ui-design-system/releases/download/v2.1.0/xudong7587-sunny-ui-design-system-2.1.0.tgz) · [设计 Skill](https://github.com/xudong7587/sunny-ui-design-system/releases/download/v2.1.0/sunny-ui-design-skill-2.1.0.zip) · [发行说明](https://github.com/xudong7587/sunny-ui-design-system/releases/tag/v2.1.0)。安装包通过 GitHub 分发，尚未发布到 npm。
 

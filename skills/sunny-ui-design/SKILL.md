@@ -17,4 +17,6 @@ description: 按 Sunny UI 2.0 的 MediaIndex 新预览样式设计 React 页面�
 4. 改版后检查原稿与宿主的实际计算样式，验证浅深、各材质、圆角、手机和外观保存。只有实际完成的检查才能写成通过。
 5. 用截图介绍设计时，对影视海报、主视觉及缩略图做高斯模糊，只交付处理后的图片。
 
+业务弹窗和浮层复用[弹层滚动条规范](references/design-standard.md#弹层滚动条)，自定义弹窗将样式应用到实际滚动容器。
+
 源码目录完整复制，React 组件负责行为，CSS 负责视觉。原稿更新通过 docs/import-preview.cjs 重新提取。仓库中的 docs/design-source.json 记录来源指纹；独立使用本 Skill 时无需该脚本，只需本目录 assets 与 references。

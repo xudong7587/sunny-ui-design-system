@@ -1,10 +1,11 @@
 {
   "name": "@xudong7587/sunny-ui-design-system",
-  "version": "2.1.0",
+  "version": "2.3.0",
   "private": true,
   "type": "module",
   "license": "GPL-3.0-only",
   "scripts": {
+    "textures:materials": "node docs/generate-material-textures.cjs",
     "dev": "node node_modules/vite/bin/vite.js --host 127.0.0.1",
     "build": "node node_modules/typescript/bin/tsc -p tsconfig.lib.json && node node_modules/vite/bin/vite.js build --mode library && node node_modules/vite/bin/vite.js build --mode demo",
     "typecheck": "node node_modules/typescript/bin/tsc --noEmit",

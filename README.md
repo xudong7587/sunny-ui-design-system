@@ -1,29 +1,87 @@
-# Sunny UI · 2.1.0
+# Sunny UI · 2.3.0
 
-以 MediaIndex 新设计稿为基础，2.1 新增从 SunnyTV 移植的液态玻璃。原有16种质感、配色、明暗与圆角目录保留；玻璃导航和弹窗增加真实背景折射，文字与图标独立绘制。
+Sunny UI Studio 把统一的工作区布局、主题选择和液态玻璃带给其他项目。桌面使用顶部导航，窄屏自动切换悬浮底栏。滚过浅色卡片和深色图片时，每个图标和当前栏目文字会随下方背景实时切换黑白，同一排可以同时出现两种颜色。概览、分区、工具栏数字角标、预览编辑器与单层外观面板均有可运行的 React 组件。
 
-2.1 的玻璃是用户授权的设计扩展，单独放在 `liquid-glass.css/ts`，没有改写生成的 `preview.css` 和 `presets.ts`。内层聚焦面按外框实际圆角减去间距计算，保持同心；弹窗外侧不压暗。见[玻璃接入](docs/LIQUID-GLASS.md)和[2.1验证记录](docs/2.1.0-validation.md)。
+[官方网站](https://dunn.fun/sunnyui/) · [AI 设计 Skill](skills/sunny-ui-design/SKILL.md) · [Studio 设计语言](skills/sunny-ui-design/references/studio.md) · [接入示例](skills/sunny-ui-design/references/integration.md) · [验证记录](docs/2.3.0-validation.md) · [版本变化](CHANGELOG.md)
 
-[官方网站](https://dunn.fun/sunnyui/) · [设计规范](skills/sunny-ui-design/references/design-standard.md) · [接入说明](skills/sunny-ui-design/references/integration.md) · [AI 设计 Skill](skills/sunny-ui-design/SKILL.md) · [验证记录](docs/2.0.0-validation.md) · [版本变化](CHANGELOG.md)
+<p><img src="skills/sunny-ui-design/references/images/studio-wide.png" width="73%" alt="桌面端作品工作区和四列图库"> <img src="skills/sunny-ui-design/references/images/studio-narrow.png" width="20%" alt="手机端双列图库与自适应底栏"></p>
 
-2.1.0 下载：[安装包](https://github.com/xudong7587/sunny-ui-design-system/releases/download/v2.1.0/xudong7587-sunny-ui-design-system-2.1.0.tgz) · [设计 Skill](https://github.com/xudong7587/sunny-ui-design-system/releases/download/v2.1.0/sunny-ui-design-skill-2.1.0.zip) · [发行说明](https://github.com/xudong7587/sunny-ui-design-system/releases/tag/v2.1.0)。安装包通过 GitHub 分发，尚未发布到 npm。
+同一个项目从桌面拖到手机宽度，左侧分区移到内容上方，顶栏导航移到底部。搜索词、收藏和正在编辑的草稿都能保留。示例使用原创插画，可在网格和列表间切换。
 
-## 新设计规范
+## 交给 AI
 
-| 维度 | 设计稿中的规则 |
+```text
+用 SunnyUI 按 Studio 标准完成这个项目。先读技能入口并直接接入随附组件和样式，保留业务、路由、权限和已保存的偏好。先看同一页面的宽窄截图，根据产品用途选择官网、管理队列、媒体图库或编辑器。让主要内容和操作出现在首屏。按需组合导航、分区、标题、内容区、指标和编辑器，同一区域只用一层表面。采用默认清透液态玻璃，液态玻璃卡片和底栏共用磨砂、高光、阴影、折射，分别控制圆角与不透明度。让底栏图标和当前标签按各自的实际背景实时反色。验证同一主题下滚动和图片加载、窄屏与桌面布局、键盘和刷新恢复。
+```
+
+[页面设计与实例](skills/sunny-ui-design/references/page-design.md) · [液态玻璃参数与实现](skills/sunny-ui-design/references/liquid-glass.md)
+
+## 下载与接入
+
+从 [GitHub Releases](https://github.com/xudong7587/sunny-ui-design-system/releases) 获取组件包和设计技能。使用组件包时，下载 `xudong7587-sunny-ui-design-system-2.3.0.tgz` 后执行 `pnpm add ./xudong7587-sunny-ui-design-system-2.3.0.tgz`。需要交给 AI 时，解压 `sunny-ui-design.zip`，将整个 `sunny-ui-design` 目录交给支持 Skill 的工具。组件包通过 GitHub 分发，尚未发布到 npm。
+
+从源码运行演示并验证构建
+
+```sh
+pnpm install --frozen-lockfile
+pnpm dev
+pnpm typecheck
+pnpm build
+```
+
+默认演示运行 `demo/StudioDemo.tsx`。在外观中选择「液态玻璃」，打开「主按钮微调」调节。宽屏显示实时样例，缩小到 960px 后直接调整底栏。项目示例仅在当前会话内编辑，外观偏好在本机保存。`?classic` 提供原有三档圆角控件演示。
+
+跨项目复制整个 `skills/sunny-ui-design/assets/appearance/` 目录，在 React 客户端入口引入以下代码。宿主已有路由时，把 active 和 onSelect 接到真实页面。
+
+```tsx
+import { useState } from "react";
+import { Folders, Star } from "@phosphor-icons/react";
+import { configureStudio } from "./appearance/AppearancePicker";
+import { StudioShell } from "./appearance/Studio";
+import "./appearance/appearance.css";
+
+configureStudio({ storagePrefix: "my-app" });
+const pages = [
+  { id: "projects", label: "项目", icon: <Folders/> },
+  { id: "favorites", label: "收藏", icon: <Star/> },
+];
+export function App() {
+  const [active, setActive] = useState("projects");
+  return <StudioShell brand="我的工作区" items={pages} active={active} onSelect={setActive}>
+    <section className="panel panel-pad"><h1>{pages.find(p => p.id === active)?.label}</h1></section>
+  </StudioShell>;
+}
+```
+
+`pnpm build` 生成 ESM 库、类型及独立演示站，`pnpm preview` 预览构建，`pnpm pack` 可以打包本地版本。已构建的组件从包根导入，样式需要显式导入同包 `/styles.css`。使用经典组件和迁移旧项目时请查看[接入说明](skills/sunny-ui-design/references/integration.md)。
+
+## 外观和液态玻璃
+
+外观使用单一浮层，六档圆角、双列质感、单色和多色色盘、独立卡片不透明度。当前选择与滚动位置在调节玻璃后保留。参见[外观卡片](skills/sunny-ui-design/references/appearance-card.md)和[设计规范](skills/sunny-ui-design/references/design-standard.md)。
+
+新工作区初始使用清晰默认材质和晴蓝配色。玻璃参数的默认与恢复使用「清透」，底栏不透明度 0%、磨砂度 0%、高光 17%、阴影 59%、边缘折射 66%、底栏圆角 100%。另有「轻盈」「柔雾」预设。液态玻璃卡片共享中间四项，圆角和不透明度独立，首次不透明度 0%，保留旧值。详细算法、侧重可读性的降级及非 React 接入见[液态玻璃](skills/sunny-ui-design/references/liquid-glass.md)。
+
+## 完整预设
+
+| 类别 | 选项 |
 | --- | --- |
-| 明暗 | light / dark，独立保存；背景、文字、状态色与光影各有定义 |
-| 材质 | 页面环境、侧栏、顶栏、面板、控件、输入与选中态共同变化 |
-| 配色 | 主色、辅色、点缀分别参与操作、环境光和装饰；单色也保留设计稿的辅助色 |
-| 圆角 | tight / default / round，系数 0.42 / 1 / 1.9，按各组件原始公式应用 |
+| 材质 16 | 柔软浮雕、清晰默认、纸页档案、亚麻织纹、液态玻璃、雾面玻璃、极光玻璃、双色渐层、缎光瓷面、精致描边、拉丝金属、陶土哑光、大理石、霓虹暗夜、纸片拼贴、雾面色场 |
+| 单色 10 | 晴蓝、青瓷、松绿、鸢紫、莓红、砖窑、琥珀、芥末、靛蓝、石墨 |
+| 多色 16 | 奶霜花园、北境极光、鸢尾暮色、深海鎏金、海盐日落、暮色熔岩、马卡龙、薄荷雪松、蜜桃乌龙、蓝调花雾、海雾晨光、雨后花园、蜂蜜麦田、沙漠绿洲、红茶玫瑰、紫罗兰夜 |
 
-浮雕采用连续基底与凹凸光影；玻璃区分清透、雾面与极光；金属保留拉丝和硬高光；纸张、织物、陶土、石材分别拥有自身的纹理。**不再用旧版“外层凸起、内层必须凹陷”等统一规则覆盖设计稿。** 内层卡片与输入按各自原始样式呈现。
+## 设计来源与授权扩展
 
-页面以稳定外壳、标题与主操作、概览指标、分区导航、内容模块组成。面板标题内边距统一，同排卡片拉伸等高。任务详情按分组展开；窄屏改为抽屉导航与单列内容，表格在容器内滚动。
+`preview.css` 和 `presets.ts` 是从指定 HTML 提取的基础样式及预设。2.1 玻璃扩展与 2.2 六材质扩展分别独立维护，在自身范围内优先于基础规则，均不回写生成文件。2.2 参照 SunnyTV Android 1.2.5 的通用材质绘制参数，使用网页 CSS 与本地纹理适配，没有移入播放器、账户或媒体业务代码。
 
-## MediaIndex 新设计截图
+[历史来源指纹](docs/design-source.json) 记录原始提取信息；实际检出的源文件指纹与验证结果应以对应版本记录为准。只有基础设计稿本身更新后才运行：
 
-下图是指定 HTML 在浏览器中的实际静态预览，展示宿主布局，并非组件库自带的业务功能。含影视内容的截图，其海报、主视觉画面及缩略图区域（包括占位海报）已做 **24px 高斯模糊**；原始设计文件未修改。
+```sh
+node docs/import-preview.cjs /path/to/MediaIndex-UI-Preview/index.html
+```
+
+## MediaIndex 2.0 历史原稿截图
+
+下图用于回顾 2.0 原稿和宿主布局。当前效果请运行 Studio 演示，业务功能由宿主提供。含影视内容的截图，其海报、主视觉画面及缩略图区域（包括占位海报）已做 **24px 高斯模糊**；原始设计文件未修改。
 
 ### 外观面板 · 16 种材质
 
@@ -39,73 +97,8 @@
 
 ![MediaIndex 工作台，深色拉丝金属](docs/images/mediaindex-2.0-workspace.png)
 
-### iOS 玻璃 × 马卡龙 · 全局设置
+### 液态玻璃 × 马卡龙 · 全局设置
 
 ![MediaIndex 全局设置，浅色玻璃](docs/images/mediaindex-2.0-system.png)
 
 截图参数见 [记录](docs/images/mediaindex-2.0-captures.json)。重拍脚本为 `docs/capture-preview.cjs`，需可加载的 Playwright 和本机 Edge，传入原 HTML 路径即可。
-
-## 完整预设
-
-| 类别 | 选项 |
-| --- | --- |
-| 材质 16 | 柔软浮雕、清晰默认、纸页档案、亚麻织纹、iOS 玻璃、雾面玻璃、极光玻璃、双色渐层、缎光瓷面、精致描边、拉丝金属、陶土哑光、大理石、霓虹暗夜、纸片拼贴、雾面色场 |
-| 单色 10 | 晴蓝、青瓷、松绿、鸢紫、莓红、砖窑、琥珀、芥末、靛蓝、石墨 |
-| 多色 16 | 奶霜花园、北境极光、鸢尾暮色、深海鎏金、海盐日落、暮色熔岩、马卡龙、薄荷雪松、蜜桃乌龙、蓝调花雾、海雾晨光、雨后花园、蜂蜜麦田、沙漠绿洲、红茶玫瑰、紫罗兰夜 |
-
-## 运行与接入
-
-```sh
-pnpm install --frozen-lockfile
-pnpm dev
-pnpm typecheck
-pnpm build
-```
-
-打开终端给出的本地地址，在右上角“外观”切换四个维度。`pnpm build` 生成 ESM 库、类型及独立演示网站；`pnpm preview` 预览构建，`pnpm pack` 可创建本地安装包。GitHub Release 提供安装包和设计 Skill；此包尚未发布到 npm。
-
-复制 `skills/sunny-ui-design/assets/appearance/` 整个目录，或使用构建包：
-
-```tsx
-import { AppearancePicker, configureAppearance, useAppearanceTheme } from "./appearance/AppearancePicker";
-import "./appearance/appearance.css";
-configureAppearance({ storagePrefix: "my-app" });
-function Toolbar() {
-  const [theme, setTheme] = useAppearanceTheme();
-  return <AppearancePicker theme={theme} onThemeChange={() => setTheme(theme === "light" ? "dark" : "light")} />;
-}
-```
-
-2.0 使用设计稿原始类名 `.panel`、`.entry-card`、`.input`、`.btn`、`.sidebar` 等；旧版 `.appearance-surface` 和 `--material-*` 不再定义。完整迁移映射见 [接入说明](skills/sunny-ui-design/references/integration.md)。原始 CSS 为全站样式，接入时需审查宿主类名冲突。
-
-## 唯一设计来源
-
-`preview.css` 是指定 HTML 的完整 style 内容，逐字提取，`presets.ts` 是其中的材质、配色与圆角目录。2.1 的玻璃扩展单独维护，不回写生成文件；其他材质遵循原稿。
-
-[来源指纹](docs/design-source.json) 记录输入与 CSS 的 SHA-256。更新已确认设计稿后运行：
-
-```sh
-node docs/import-preview.cjs /path/to/MediaIndex-UI-Preview/index.html
-```
-
-## 交给 AI
-
-```text
-请按 Sunny UI 2.0 完成当前界面。
-先读取 AGENTS.md、skills/sunny-ui-design/SKILL.md 及其设计规范与接入说明。
-唯一视觉基准是 assets/appearance/preview.css 和 presets.ts，源于指定 MediaIndex 预览 HTML。
-不要引用或恢复 Sunny UI 1.x 的配色、材质、字体、圆角与布局规则。
-保留当前业务功能，使用设计稿的组件样式，检查桌面、窄屏、外观持久化和键盘操作。
-```
-
-代码使用 GPL-3.0-only，详见 [来源与许可](docs/sources.md)。
-
-## SunnyTV Mac 玻璃不透明度同步（2026-11-01）
-
-外观面板新增“玻璃不透明度”，默认 **11%**，0–100%、步长 1%。0% 移除表面底色，但保留折射、模糊、亮边；100% 使用实色底色。前景文字和图标不应用整体 opacity。液态、雾面、极光三种玻璃共用此偏好，其它材质不受影响；显式玻璃预览仍可调节。
-
-原生 Mac 来源为 SunnyTV 的 `SunnySettingsView.swift`、`AppModel.swift`（默认 11、范围钳制与持久化），本次同步交互和表面不透明度契约，不把网页滤镜声称为 Metal 原生实现。保留能力回退、减少透明度与强制颜色的实色优先规则。
-
-`configureAppearance({storagePrefix:"my-app"})` 在挂载前恢复 `<prefix>-glass-opacity`；默认前缀 `sunny-ui`。与明暗、材质、配色、圆角独立保存，同页组件与同源标签页同步，存储不可用时当前已挂载控件仍可调节。旧版未保存此项时采用 11%，替代玻璃原有的 4%/60%/弹层21%默认底色；原始生成 `preview.css` 和 `presets.ts` 不改。
-
-可从包根导入 `GlassOpacityControl` 单独放在设置页；`AppearancePicker` 已内置。控制提供带标签原生滑块、百分比、方向键/Home/End、三材质实时预览和恢复默认。CSS 使用继承的 `--sunny-glass-user-opacity`（百分比），单个组件可用 `--sunny-glass-opacity` 覆盖。滑动只改变底色变量，不重建折射滤镜、不改变字体/布局缩放、不发起背景采样循环。

@@ -1,0 +1,108 @@
+{
+  "version": "2.2.0",
+  "date": "2026-11-19",
+  "status": "local implementation; no remote publish",
+  "baseline": {
+    "sunnyui": "dfd6c586c4fb7571afba63750d64d76d989e6e1c"
+  },
+  "reference": {
+    "product": "SunnyTV Android",
+    "version": "1.2.5",
+    "versionCode": 119,
+    "productCommit": "d937285",
+    "comparedVersion": "1.2.4",
+    "materialImplementationUnchanged": true,
+    "files": {
+      "NativeAppearance.kt": "ab60809dba6a5d4e451bc7daddf764f2d4a2872e60c7e08cdf25d466a9d2536f",
+      "Theme.kt": "60419ad4ce2303ccc907bd1b959e2dc1d61105ec240c0a81f371c1d8fecca63f"
+    }
+  },
+  "updatedMaterials": [
+    "marble",
+    "metal",
+    "linen",
+    "duotone",
+    "clear",
+    "mesh"
+  ],
+  "untouchedMaterials": [
+    "soft",
+    "paper",
+    "glass",
+    "frosted",
+    "aurora",
+    "satin",
+    "outline",
+    "clay",
+    "neon",
+    "cutout"
+  ],
+  "files": {
+    "skills/sunny-ui-design/assets/appearance/preview.css": {
+      "sha256": "40f48d684322f8f3c81d4099394de50aa6fcf0da7c55a8ac3712ca8eee8ca96d",
+      "bytes": 107867
+    },
+    "skills/sunny-ui-design/assets/appearance/presets.ts": {
+      "sha256": "8482506f0796371e7c4dd53ce9fb394cd74a4e2db8a4eb714f9cbbe70d070eeb",
+      "bytes": 9535
+    },
+    "skills/sunny-ui-design/assets/appearance/liquid-glass.css": {
+      "sha256": "436990b42ba1dc9df69f91576b85b9c956ed6b549a348fbdb6ca606d13d1ed6c",
+      "bytes": 4382
+    },
+    "skills/sunny-ui-design/assets/appearance/liquid-glass.ts": {
+      "sha256": "bf144bf40fca0ce3f49ca030bbbd4a526de05a0c4a4340cc29ec930318a40769",
+      "bytes": 9439
+    },
+    "skills/sunny-ui-design/assets/appearance/LiquidGlass.tsx": {
+      "sha256": "1be7e3e1f74964e47d748d5ff0d040f0b0daabf564ff1af9c6338250a22da494",
+      "bytes": 1204
+    },
+    "skills/sunny-ui-design/assets/appearance/material-refinements.css": {
+      "sha256": "456fda331a808a2c11a30b282397578ee79b729eba45b45738d74791bf1be8f2",
+      "bytes": 7774
+    },
+    "skills/sunny-ui-design/assets/appearance/material-refinements.ts": {
+      "sha256": "5b92d05628a340982c4643849765ab2845403b749486b43f5ea29c91c8869ef7",
+      "bytes": 18287
+    },
+    "skills/sunny-ui-design/assets/appearance/textures/linen-dark.svg": {
+      "sha256": "f67f45809a0aff392b87e3a5ec734618e723a99d0b30f020da851cf822959b3f",
+      "bytes": 5252
+    },
+    "skills/sunny-ui-design/assets/appearance/textures/linen-light.svg": {
+      "sha256": "0e08be990f02baaee67677f5123fdbb155f66a52636cc92f26eec4ced1c222ff",
+      "bytes": 5255
+    },
+    "skills/sunny-ui-design/assets/appearance/textures/marble-dark.svg": {
+      "sha256": "59ed1e3dea88c460373ad9642f1fd989f9c913750cc10a44eb82b8a41c9d36f7",
+      "bytes": 7187
+    },
+    "skills/sunny-ui-design/assets/appearance/textures/marble-light.svg": {
+      "sha256": "a87d6fe840bef7a2781844d17d33410b4d60e713cb65cb5721d49ca97b4eadb9",
+      "bytes": 7192
+    },
+    "skills/sunny-ui-design/assets/appearance/textures/metal-dark.svg": {
+      "sha256": "91573e854a1431b7f0e78a2c13e201843116bd63ff8f97a732e025f0d250d3ae",
+      "bytes": 18345
+    },
+    "skills/sunny-ui-design/assets/appearance/textures/metal-light.svg": {
+      "sha256": "a6704e1ca162763befb18c4832cb312936463d7fd85b848dd9561a388fa9ff8f",
+      "bytes": 18409
+    }
+  },
+  "limitations": [
+    "Chromium validation; Safari/Firefox untested",
+    "Browser SVG/CSS adaptation is not Android pixel equivalence",
+    "Historical docs/design-source.json fingerprint is retained; current baseline is actual committed files"
+  ],
+  "localValidation": {
+    "mainChecks": 125,
+    "boundaryChecks": 127,
+    "totalChecks": 252,
+    "unchangedStyleCombinations": 1560,
+    "refinedStyleCombinations": 72,
+    "browserRuntimeErrors": 0,
+    "expectedCspRejections": 20
+  }
+}

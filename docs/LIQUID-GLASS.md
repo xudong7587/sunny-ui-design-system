@@ -1,4 +1,6 @@
-# 液态玻璃接入
+# Studio 液态玻璃
+
+请先读 [2.3 六项参数、卡片独立设置和接入代码](../skills/sunny-ui-design/references/liquid-glass.md)。下方为原有显式玻璃组件的兼容说明。
 
 2.1 复用 SunnyTV 的圆角距离、法线与 circleMap 折射算法，将几何信息写进 SVG 位移纹理，再对元素背后的真实网页内容做柔化和折射。没有采集页面截图、读取业务内容或逐帧复制 DOM。浏览器滚动和背景变化不需要重新生成纹理。
 
@@ -10,7 +12,7 @@ import "@xudong7587/sunny-ui-design-system/styles.css";
 
 <LiquidGlass className="sunny-glass-toolbar" radius={999} role="navigation" aria-label="主导航">
   <button aria-current="page">首页</button>
-  <button>媒体库</button>
+  <button>项目</button>
 </LiquidGlass>
 ```
 
@@ -27,7 +29,7 @@ const dispose = enhanceLiquidGlass(document.querySelector(".my-glass"));
 
 单独导入玻璃 CSS 不会引入全站预览样式。宿主需提供 `--surface`、`--text`，极光还使用 `--accent`、`--accent-2`。可将构建的 `dist/liquid-glass.js` 和玻璃 CSS 作为静态文件使用；SunnyTV 官网即采用同一份构建。注意宿主类名冲突。
 
-需要磨砂阅读区时，在玻璃外框内加入 `.sunny-glass-reading`。父框四边留相同间距，内层同心半径会由增强器计算；不要手写一个与外框无关的固定圆角。外框21%底色保留，阅读层65%底色帮助区分背景。
+需要磨砂阅读区时，在玻璃外框内加入 `.sunny-glass-reading`。父框四边留相同间距，内层同心半径会由增强器计算；不要手写一个与外框无关的固定圆角。阅读层65%底色帮助区分背景。
 
 调用 `configureAppearance()` 后，`glass/frosted/aurora` 会自动增强 `.topbar`、`.sunny-picker`、`.task-dialog` 和 `dialog.detail`。其他材质不改变；原生 dialog 的焦点和 Esc 行为保留，玻璃弹窗外侧不压暗。没有调用此函数的宿主可自行调用 `installLiquidGlass()`，其返回值也是清理函数。
 

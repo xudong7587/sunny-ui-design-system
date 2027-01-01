@@ -18,12 +18,28 @@ fs.mkdirSync(out,{recursive:true});
       await page.setViewportSize({width,height});
       await page.locator(width<=960?'.sunny-studio > .sunny-dock-face':'.sunny-studio-top nav').waitFor();
       await page.evaluate(()=>document.fonts.ready);
-      const rects=await page.evaluate(()=>({
-        width:document.documentElement.scrollWidth,
-        top:document.querySelectorAll('.sunny-studio-top nav').length,
-        bottom:document.querySelectorAll('.sunny-studio > .sunny-dock-face').length,
-        clipped:[...document.querySelectorAll('.sunny-main button, .sunny-collection, .sunny-actions, .sunny-page-heading, .sunny-sections, .sunny-metric b')].filter(el=>el.scrollWidth>el.clientWidth+1).map(el=>el.className),
-      }));
+      const rects=await page.evaluate(()=>{
+        // The upstream drawing canvas extends past its host to accommodate springs and shadows.
+        // Keep checking actual page scroll width. Exclude only absolute paint layers for the content fit check.
+        const width = document.documentElement.scrollWidth;
+        const paint = document.createElement('style');
+        paint.textContent = `
+          [data-glass-host] > canvas[aria-hidden="true"],
+          .sunny-editor button[role=checkbox] > canvas[aria-hidden="true"].absolute.pointer-events-none {
+            display:none!important;
+          }`;
+        document.head.append(paint);
+        try {
+          const content = document.querySelectorAll('.sunny-main button, .studio-gallery-link, .sunny-collection, .sunny-actions, .sunny-page-heading, .sunny-sections, .sunny-metric b');
+          return {
+            width,
+            top:document.querySelectorAll('.sunny-studio-top nav').length,
+            bottom:document.querySelectorAll('.sunny-studio > .sunny-dock-face').length,
+            clipped:[...content].filter(el=>el.scrollWidth>el.clientWidth+1)
+              .map(el=>[el.className,el.getAttribute('role'),el.scrollWidth,el.clientWidth]),
+          };
+        } finally { paint.remove(); }
+      });
       assert.deepEqual(rects,{width,top:+(width>960),bottom:+(width<=960),clipped:[]},width+' layout '+JSON.stringify(rects));
     }
     await search.waitFor();
@@ -45,8 +61,15 @@ fs.mkdirSync(out,{recursive:true});
     assert.equal(await entries.count(),12);
     await button('网格视图').click();
     await button('编辑潮汐图鉴').click();
-    await page.getByLabel('项目名称').fill('从宽屏切到窄屏仍要保留编辑草稿');
+    // The editor also has a “清空项目名称” button. Exercise only the editable textbox.
+    const title=page.getByRole('textbox',{name:'项目名称',exact:true});
+    const draft='从宽屏切到窄屏仍要保留编辑草稿';
+    assert.equal(await title.inputValue(),'潮汐图鉴');
+    await title.fill(draft);
     await resize(390,645);
+    assert.equal(await title.inputValue(),draft);
+    assert(await page.locator('.sunny-editor-body').evaluate(el=>el.scrollWidth<=el.clientWidth), 'editor has no sideways scroll with all layers visible');
+    await page.screenshot({path:path.join(out,'collection-editor-390.png')});
     await button('保存').click();
     await page.getByRole('status').waitFor();
     await resize(1440);

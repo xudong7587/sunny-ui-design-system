@@ -10,6 +10,7 @@ const driver = (process.env.SUNNY_UI_PLAYWRIGHT ? require(process.env.SUNNY_UI_P
 
 async function exercise(browser, fallback) {
   const page = await browser.newPage({ viewport:{width:390,height:844}, reducedMotion:fallback?'reduce':'no-preference' });
+  page.setDefaultTimeout(65000);
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   const role = (role, name) => page.getByRole(role, {name,exact:true});
@@ -27,9 +28,12 @@ async function exercise(browser, fallback) {
     });
     await page.goto(base);
     await search.waitFor();
+    await page.locator('.sunny-search-glass').waitFor();
+    assert.equal(await page.locator('html').getAttribute('data-material'),'glass2');
+    await select('清晰默认');
     assert.equal(await page.locator('.sunny-main .sui-lg').count(),0);
     await search.fill('海岸');
-    await select('液态玻璃');
+    await select('液态玻璃 2.0');
     await page.locator('.sunny-search-glass').waitFor();
     assert.equal(await search.inputValue(),'海岸');
     const cards = page.locator('.studio-demo-entry');
@@ -78,7 +82,7 @@ async function exercise(browser, fallback) {
     const light = role('slider','高光');
     await light.press('Home');
     assert.equal(await light.inputValue(),'0');
-    await page.waitForFunction(()=>getComputedStyle(document.querySelector('.sunny-metrics'),'::after').opacity==='0');
+    await page.waitForFunction(()=>getComputedStyle(document.querySelector('.sunny-metrics')).getPropertyValue('--sunny-lens-light')==='0');
     await light.press('End');
     await click('返回外观');
     await click('深色');

@@ -113,9 +113,15 @@ function textureDifference(beforeBuffer, afterBuffer) {
       const { materials, accents, corners } = await import('/src/index.ts');
       return { materials: materials.map(x => x.id), colors: accents.map(x => x.id), corners: corners.map(x => x.id) };
     });
-    verify('catalog remains 16 materials, 26 colors, 3 corners', catalog.materials.length === 16 && catalog.colors.length === 26 && catalog.corners.length === 3, catalog);
+    verify('catalog includes glass2 and the 16 original materials, 26 colors, 3 corners', catalog.materials.includes("glass2") && catalog.materials.length === 17 && catalog.colors.length === 26 && catalog.corners.length === 3, catalog);
     // The historical design-source.json hash is stale. Git HEAD is the explicit baseline here.
-    const locked = ['preview.css', 'presets.ts', 'liquid-glass.css', 'liquid-glass.ts', 'LiquidGlass.tsx'];
+    const locked = ['preview.css', 'presets.ts'];
+    // The classic implementation is now isolated from the new dispatcher.
+    const classic = fs.readFileSync(path.join(project,assetRoot,'classic-glass.ts'),'utf8').trim();
+    const baseline = original(assetRoot+'liquid-glass.ts');
+    const referenceClassic = baseline.includes('./classic-glass')
+      ? original(assetRoot+'classic-glass.ts') : baseline.split('/** Automatic treatment')[0];
+    verify('classic renderer still matches '+revision,classic === referenceClassic.trim());
     report.unchangedSourceHashes = {};
     for (const file of locked) {
       const before = original(assetRoot + file), current = fs.readFileSync(path.join(project, assetRoot, file), 'utf8');
@@ -126,7 +132,7 @@ function textureDifference(beforeBuffer, afterBuffer) {
     await reference.setContent(`<style>${original(assetRoot + 'preview.css')}\n${original(assetRoot + 'liquid-glass.css')}\n${legacyMechanics}</style>`);
     await reference.evaluate(() => document.documentElement.style.setProperty('--sunny-glass-user-opacity', '11%'));
     await noMotion(reference);
-    const unchanged = { ...catalog, materials: catalog.materials.filter(id => !updated.includes(id)) };
+    const unchanged = { ...catalog, materials: catalog.materials.filter(id => id !== "glass2" && !updated.includes(id)) };
     const expected = await unchangedMatrix(reference, unchanged), actual = await unchangedMatrix(page, unchanged);
     const mismatch = actual.find((entry, index) => JSON.stringify(entry) !== JSON.stringify(expected[index]));
     verify('all unselected material computed styles remain identical', !mismatch, mismatch ? { actual: mismatch, expected: expected.find(x => x.key === mismatch.key) } : { combinations: actual.length, probes: 8, properties: styleProperties });

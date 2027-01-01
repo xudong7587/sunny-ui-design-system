@@ -1,8 +1,17 @@
-# 液态玻璃 · Studio 2.4
+# 液态玻璃 · Studio 2.5
 
-[玻璃控件](glass-controls.md) 使用 Liquid Glass UI 的 React 与 WebGL2 实现。下文的单镜片、SVG 位移和不复制 DOM 的说明适用于原有底栏、卡片和经典接口。控件采用独立绘制方式，通过同一份设置读取高光、磨砂、阴影和边缘折射。
+在「外观 → 质感」中选择两种玻璃之一。两种材质保留各自的微调设置，切换时保留输入、焦点、当前路由和草稿。
 
-在 React 中使用 `configureStudio` 与 `StudioShell`，外观中的「主按钮微调」在同一浮层原位调节。桌面即时显示不可交互的彩色样例，窄屏直接展示当前底栏。用 `useStudioAppearance()` 读取 `dock`、`cardOpacity`、`cornerLevel`，调用 `setGlass(partial)`、`setCardOpacity(number)` 和 `setCorner(index)`。值按 0–100 的整数百分比保存，卡片圆角索引 0–5。
+| 界面选项 | 材质 ID | 使用场景 |
+| --- | --- | --- |
+| 液态玻璃 | `glass` | 继续使用既有镜片实现和原偏好。保留 2.4 的卡片、底栏与弹层表现 |
+| 液态玻璃 2.0 | `glass2` | React 和原生网页共用 Liquid Glass UI 的镜片、光照与 WebGL2 渲染器，适合需要背景折射和动态控件的页面 |
+
+旧项目升级时保留 `storagePrefix` 和已选材质。首次进入就要使用新版的项目可以在客户端挂载前调用 `configureStudio({ storagePrefix: "my-app", initialMaterial: "glass2" })`。已有有效选择优先。经典 `configureAppearance` 与三档圆角继续兼容。
+
+## 光学与存储
+
+在「外观 → 主按钮微调」中调整参数。桌面看彩色底栏预览，窄屏直接看底栏。React 使用 `useStudioAppearance()` 读取 `dock`、`cardOpacity`、`cornerLevel`，通过 `setGlass(partial)`、`setCardOpacity(number)` 和 `setCorner(index)` 更新。示例预设中百分数的取值范围是 0–100，独立镜片 API 的 `tint` 使用 0–1。
 
 | 设置 | 清透（首次、恢复默认） | 轻盈 | 柔雾 | 适用范围 |
 | --- | ---: | ---: | ---: | --- |
@@ -13,82 +22,114 @@
 | 边缘折射 `depth` | 66 | 66 | 48 | 同上 |
 | 底栏圆角 `radius` | 100 | 100 | 88 | 底栏，8–27px 并受短边限制 |
 
-外观页最下方的「卡片不透明度」独立，首次为 0%，在此恢复 0% 不改变底栏。卡片圆角为 6/10/14/18/22/28px 六档。底栏预设与恢复默认都不覆盖这两项。`glass` 材质的 `.sunny-main .panel`、`.sunny-more.panel` 或显式 `data-sunny-card` 增强为卡片，子卡片跳过。外观与「更多」浮层采用相同的卡片圆角、不透明度及光学设置。内部滚动区、分组和头部保持透明，零磨砂直接使用 SourceGraphic，不加固定模糊、亮度、对比度或白色阅读底。其他材质、顶部工具保留自己的表面。
+卡片不透明度默认 0%，独立于底栏。卡片圆角按索引 0–5 对应 6、10、14、18、22、28px。底栏圆角按短边钳制。重置底栏保留卡片设置。磨砂度 `f` 换算成 `0.04f + 0.0008f²` 个 CSS 像素。数值为零时不额外模糊背景。
 
-每个宿主沿用其 `storagePrefix`。底栏键是 `<prefix>-glass-` 加上表中的英文名。卡片使用 `<prefix>-card-opacity` 和 `<prefix>-corner-level`。卡片值缺失时沿用旧的 `<prefix>-glass-opacity`，第一次独立写入底栏前保留卡片旧值。显式 0 有效，不用真假判断覆盖它。明暗、材质、配色、圆角和玻璃参数独立。不要在升级时统一清空或覆盖偏好。
+| 偏好 | 原液态玻璃 | 液态玻璃 2.0 |
+| --- | --- | --- |
+| 六项参数 | `<prefix>-glass-<参数名>` | `<prefix>-glass2-<参数名>` |
+| 卡片不透明度 | `<prefix>-card-opacity` | `<prefix>-glass2-card-opacity` |
+| 图标随背景变色 | `<prefix>-glass-ink` | `<prefix>-glass2-ink` |
 
-## 单镜片
+前缀默认为 `sunny-ui`，参数名见上表英文列。例如 `sunny-ui-glass2-highlight` 保存新版高光。明暗、配色、当前材质和圆角沿用宿主偏好。旧版卡片单独设置缺失时会兼容原透明度，显式的 0 是有效值。升级时无需清空存储或把 `glass` 改写成 `glass2`。
 
-`dock-glass.ts/css` 使用与 SunnyTV 同源的圆角距离和法线位移。底栏和卡片各自只处理一个外表面，背景通过 `feDisplacementMap` 折射，在四角和直边连续衰减。卡片、底栏和对应的 `::after` 使用相同 `corner-shape: round` 与实时半径，圆弧蒙版不与 squircle 叠用。无第二圈描边、嵌套镜片、背后截图或空闲帧循环。前景字图不变透明、不位移。选中、展开、悬停使用相同的浅色填充，保留清晰焦点。
+## 工作区与弹层
 
-磨砂百分数 f 对应 `0.04f + 0.0008f²` 像素，0 时完全绕开模糊。阴影 0 不投影，高光 0 不绘制可见亮边，折射 0 跳过位移。底栏圆角先按短边钳制，再扣除 5px 内距得到选中块圆角。背景纹理最长边 640 像素，仅几何变化重绘。卡片通过 IntersectionObserver 延迟挂载，切换材质或移除节点会释放。
-
-## 透明弹层的阅读空间
-
-外观和「更多」保留单一表面。宽屏在顶栏下方打开，常规窄屏给顶部导航、底栏和安全区留出空间，内容过长时在面板内部滚动。不要为解决文字叠加再加一层白底、文字阴影或全屏遮罩。
-
-`glass-foreground.ts` 使用 IntersectionObserver 跟踪弹层覆盖的工作区内容。仅相交的文字、图标、按钮与缩略图降低到 19% 强度，页面底色、分组轮廓与未覆盖内容保持原样。滚动时由浏览器更新交集，关闭或切回实色时清理 `data-under-glass`。检查明暗两种模式、滚动和强制色，保证不透明度与磨砂都为零时读数依然清晰。
+- `configureStudio` 管理工作区卡片。默认选择器是 `.sunny-main .panel`、`.sunny-more.panel` 和 `[data-sunny-card]`。只给最外层阅读面添加标记。子卡片、缩略图和已挂载的镜片避免重复增强。切换材质或移除节点会释放对应视图。
+- 底栏使用 `GlassDock`。已有 `StudioShell` 的页面直接复用其中的底栏。不要在同一块导航上再套 `GlassTabBar` 或第二个玻璃容器。
+- 透明浮层的内容只在内部滚动。保留原有关闭、焦点、Esc 和安全区处理。新版可用 `except` 传入有效的 CSS 选择器，跳过不该折射到浮层中的前景文字，如 `except=".results,.footer"`。不要给内层分组再铺不透明底色。
+- `glass2` 的表面、光照及折射通过上游引擎绘制。每个表面前景仍是普通 DOM。CSS 负责首帧、无 WebGL2 回退及无障碍外观。原 `glass` 的几何位移与蒙版留在兼容实现中。
 
 ## 图标随背景变色
 
-「主按钮微调」中的「图标随背景变色」默认关闭，图标跟随深浅模式。开启后按每枚图标下方占比更大的明暗区域选色，普通项使用黑白，当前项和焦点使用主题色的深浅两档。可见标签独立判断。切换「清透」「轻盈」「柔雾」只改六项光学参数。点「恢复默认」会关闭开关，并把六项参数恢复为清透。卡片设置保持原值。
+「主按钮微调」中的开关默认关闭，图标跟随深浅模式。启用后单独判断每枚图标或标签下方占比更大的明暗区域，普通项用黑白，当前项与焦点用主题色的深浅两档。切换预设保留开关，点击「恢复默认」会关闭开关。React 使用 `dynamicInk` 与 `setDynamicInk(boolean)`，自行创建的底栏实例使用 `setDynamicInk(boolean)`。
 
-- Studio 通过 `useStudioAppearance()` 的 `dynamicInk` 和 `setDynamicInk(boolean)` 读写独立键 `<prefix>-glass-ink`。仅字符串 `true` 表示开启，缺失或无效值沿用深浅模式。桌面预览和窄屏底栏共用此偏好。独立 React 底栏使用 `<GlassDock settings={dock} dynamicInk={dynamicInk}>`。纯 DOM 宿主调用 `toolbar.setDynamicInk(true)` 启用，传入 `false` 停用。
-- 保持单镜片位于 `::before`、高光位于 `::after`。按钮直接包含 22px 的自包含内联 SVG 与纯文字 span，保留 viewBox 和可访问名称。SVG 形状用作蒙版，图标和标签分别按自身矩形下方的真实背景投票。浏览器先按 sRGB 亮度阈值 0.5/1.09 分类，再用水平和垂直箱式卷积统计面积。整枚图标只用得票较多的一色，少量高亮不影响深色多数。滚动和图片解码由浏览器合成器更新，无截图、页面像素回读或脚本轮询。
-- Chromium 开启 SVG 背景滤镜时应用。未开启、浏览器不支持、外部精灵图无法生成蒙版或图片策略阻止蒙版时保留主题前景。强制色或减少透明度时停用取色并使用实色。关闭开关时移除取色滤镜和蒙版。
-- 验证同一主题下滚动、延迟载图、单枚图标内 65% 与 35% 的明暗区域反转，以及相邻图标和键盘焦点。再验证关掉开关后背景变化不影响图标颜色。
+保留按钮的可访问名称、内联 SVG 的 viewBox 和标签文本。蒙版或滤镜不可用时保留原前景。取色所用的 SVG 蒙版与新版 WebGL2 表面属于不同功能。用同一主题检查滚动、延迟加载图片和键盘焦点，确认每枚图标只显示一种颜色。
 
-## 非 React 宿主
+## React 接入
 
-使用支持 TypeScript 的构建器，复制完整 `assets/appearance/`，加载 `appearance.css`。以下做法适用于自己管理生命周期的节点，不要对已由 `configureStudio` 增强的卡片重复安装。
-
-```ts
-import { createGlassDock, createGlassCard, glassPresets } from "./appearance/dock-glass";
-import "./appearance/appearance.css";
-const settings = { ...glassPresets.clear };
-const toolbar = createGlassDock(document.querySelector<HTMLElement>("#mobile-nav")!, settings);
-const card = createGlassCard(document.querySelector<HTMLElement>("#summary")!, { ...settings, opacity: 0 }, 18);
-function setFrost(frost: number) {
-  toolbar.update({ frost });
-  card.update({ frost });
-}
-function unmount() { toolbar.dispose(); card.dispose(); }
-```
-
-底栏以普通 button 作直接子项，每个按钮有 `aria-label`、SVG 图标和 span 文本，当前项 `aria-current="page"`。宿主提供位置和业务事件。非 React 项目自行接入设置控件、持久化和无障碍反馈，沿用上表参数。`createGlassDock(el, settings, "blur")` 或 `createGlassCard(el, settings, 18, "blur")` 可显式选择无位移路径。自动模式仅在支持的 Chromium 启用 SVG 背景位移，其他引擎使用原生滤镜。无背景滤镜、减少透明度或强制色时实色回退。限制 data: 图像的 CSP 站点选择无位移路径，保留脚本权限策略。
-
-## 经典接口兼容
-2.1 复用 SunnyTV 的圆角距离、法线与 circleMap 折射算法，将几何信息写进 SVG 位移纹理，再对元素背后的真实网页内容做柔化和折射。没有采集页面截图、读取业务内容或逐帧复制 DOM。浏览器滚动和背景变化不需要重新生成纹理。
-
-React 项目使用完整 SunnyUI 样式：
+使用支持 `browser` 导出条件的打包器时，React 组件包自动加载 CSS。使用源码时显式加载 `appearance.css`。样式范围和依赖见[项目接入](integration.md)。
 
 ```tsx
 import { LiquidGlass } from "@xudong7587/sunny-ui-design-system";
-import "@xudong7587/sunny-ui-design-system/styles.css";
 
-<LiquidGlass className="sunny-glass-toolbar" radius={999} role="navigation" aria-label="主导航">
-  <button aria-current="page">首页</button>
-  <button>项目</button>
-</LiquidGlass>
+export function Toolbar({ save }: { save: () => void }) {
+  return (
+    <LiquidGlass variant="glass2" radius={999} tint={0} blur={0}
+      className="sunny-glass-toolbar" role="toolbar" aria-label="编辑操作">
+      <button type="button" onClick={save}>保存</button>
+    </LiquidGlass>
+  );
+}
 ```
 
-内部按钮保持普通 HTML。`variant` 支持 `glass`、`frosted`、`aurora`；`renderer` 默认 `auto`，也可显式设为 `blur`。`radius` 是 CSS 像素。工具栏内边距保持四边相等，内层实际半径为外框经过胶囊钳制后的半径减去内边距与边框。例如外框33px、间距7px，内层26px。
+显式 `LiquidGlass`、`useLiquidGlass` 和 `enhanceLiquidGlass` 未传 `variant` 时沿用 `glass`。要用新版需传 `variant: "glass2"`。需要控件交互时看 [22 类控件](glass-controls.md)，例如普通筛选框使用 `StudioSearch`，分层结果使用 `GlassSearch`。
 
-已有按钮、弹窗或原生 popover 可使用 `useLiquidGlass<HTMLDialogElement>()`；纯网页可只导入没有 React 依赖的入口：
+## 原生网页批量接入
+
+可使用打包器导入以下两个路径，运行时不需要 React。把材质标记放在传给 `installLiquidGlass` 的根元素上。根元素默认是 `document.documentElement`。
+
+```html
+<section id="workspace" data-material="glass2">
+  <nav data-sunny-surface aria-label="视图切换">
+    <button type="button">列表</button>
+    <button type="button">网格</button>
+  </nav>
+  <div data-sunny-surface><label>搜索 <input type="search"></label></div>
+</section>
+```
+
+```js
+import { installLiquidGlass } from "@xudong7587/sunny-ui-design-system/liquid-glass";
+import "@xudong7587/sunny-ui-design-system/liquid-glass.css";
+
+const root = document.querySelector("#workspace");
+const dispose = installLiquidGlass(root);
+// 工作区卸载时调用 dispose()
+```
+
+批量接入只处理根节点下匹配的元素。挂载范围如下。
+
+| 范围 | 匹配元素 |
+| --- | --- |
+| 两种液态玻璃、雾面和极光 | `.topbar`、`.sunny-picker`、`.task-dialog`、`dialog.detail` |
+| 仅 `glass2` 新增 | `.sunny-editor`、`[data-sunny-surface]`、Studio 的导航选中项、分区选中项、外观入口、按钮组和主按钮微调 |
+| `glass2` 的 `.sunny-studio` 内 | `button.btn`、`button.icon-btn`、`.sunny-glass-open`、`.seg button`、`.sunny-dock-face button[aria-current]`、`.sunny-dock-face button[aria-expanded=true]` |
+
+如果已有项目的按钮类名不同，在挂载前传入 `configureStudio({ glass2Selector: "button.action, .filter-bar" })`，也可在原生网页传 `installLiquidGlass(root, "button.action, .filter-bar")`。选择器只在 2.0 下生效。优先指定稳定的类名，避免把整页或长列表中的每项都做成独立镜片。
+
+自定义容器优先使用 `data-sunny-surface`。批量接入会跳过已挂载的镜片、原版控件标记 `.sui-lg` 和由卡片控制器管理的 `[data-sunny-card]`。每组操作只标记最外层。输入框、图片等不能容纳画布的节点，请给可定位的包裹元素加标记，并让内部输入区背景透明。新增节点、移除节点或切换根材质后会重新匹配。已调用 `configureStudio` 的项目无需再次安装全局监听。
+
+自行管理底栏或卡片时，可从源码 `./appearance/dock-glass` 导入 `createGlassDock`、`createGlassCard` 和 `glassPresets`，同时加载完整 `appearance.css`。先在 `document.documentElement` 选择 `data-material="glass2"` 再创建实例。挂载后调用 `update(partial)`，切换渲染方式或卸载前调用 `dispose()`。
+
+仅挂载一个已有节点时，在挂载后执行以下代码。元素移除前调用返回的清理函数。
 
 ```js
 import { enhanceLiquidGlass } from "@xudong7587/sunny-ui-design-system/liquid-glass";
 import "@xudong7587/sunny-ui-design-system/liquid-glass.css";
-const dispose = enhanceLiquidGlass(document.querySelector(".my-glass"));
-// 移除组件时调用 dispose()，释放观察器、SVG 和媒体查询监听。
+
+const dispose = enhanceLiquidGlass(document.querySelector(".toolbar"), {
+  variant: "glass2", radius: 22, tint: 0, blur: 0, swell: false,
+  except: ".underlay-text"
+});
 ```
 
-单独导入玻璃 CSS 不会引入全站预览样式。宿主需提供 `--surface`、`--text`，极光还使用 `--accent`、`--accent-2`。可将构建的 `dist/liquid-glass.js` 和玻璃 CSS 作为静态文件使用；SunnyTV 官网即采用同一份构建。注意宿主类名冲突。
+无打包器时，完整复制构建产物 `dist/` 到站点目录，通过 `<link rel="stylesheet" href="./dist/dom-styles.css">` 引入样式，在 `<script type="module">` 中从 `./dist/liquid-glass.js` 导入函数。保留同次构建的依赖分块和相对目录。使用本地 HTTP 服务验证，双击查看时可用仓库的离线演示。
 
-需要磨砂阅读区时，在玻璃外框内加入 `.sunny-glass-reading`。父框四边留相同间距，内层同心半径会由增强器计算；不要手写一个与外框无关的固定圆角。阅读层65%底色帮助区分背景。
+## 处理已有样式
 
-调用 `configureAppearance()` 后，`glass/frosted/aurora` 会自动增强 `.topbar`、`.sunny-picker`、`.task-dialog` 和 `dialog.detail`。其他材质不改变；原生 dialog 的焦点和 Esc 行为保留，玻璃弹窗外侧不压暗。没有调用此函数的宿主可自行调用 `installLiquidGlass()`，其返回值也是清理函数。
+1. 先检查处理对象的外层定位、尺寸、圆角和层叠上下文。用一个可容纳画布的节点承载镜片，保留其原来的 `fixed`、`sticky` 或 `absolute` 定位。普通块可用 `position: relative`。
+2. 只在这个节点上清理宿主旧版的实色背景、重复的 `backdrop-filter`、内阴影与模拟高光的伪元素。业务文本、可点击图标及焦点提示放在前景。避免用全局 `canvas` 规则强制宽高或隐藏画布。
+3. 新版完成首帧后，镜片节点带有 `data-glass-ready`。遇到看不到折射的情况，先检查材质 ID 和实际导入入口，再检查样式与资源是否加载、宿主能否显示画布、是否启用了回退。首帧前保留可读的 CSS 表面。
+4. 独立批量接入与单节点绑定选一种。热更新、路由切换和卸载时释放旧绑定。只在背景持续运动时开启 `live: true`，普通滚动无需开启。
 
-自动模式只在已验证的 Chromium 路径启用 SVG 背景折射。其他引擎使用原生背景模糊；没有背景滤镜、减少透明度或强制颜色时采用实色。实际浏览器视觉可能不同，不能把 Android 的 AGSL 性能或 Android 版本要求套在网页上。位移图片是本地生成的 `data:` URL；限制该图片来源的 CSP 宿主应使用 `renderer="blur"`，无需放宽脚本权限。
+## 采样、可读性与回退
 
-几何纹理最长边640像素，只在尺寸和圆角改变时更新；没有空闲帧循环。第三方来源、固定版本和修改范围见 `liquid-glass-NOTICE.txt`，Apache-2.0 许可全文随目录保留。
+新版在浏览器内根据 DOM 近似绘制背景。动态内容通过共享的 WebGL2 上下文处理。跨域图片可能因 CORS 限制被略过，复杂滤镜、旋转、蒙版和伪元素不会完整复现。常规镜片可用 `data-glass-skip` 排除特定子树。敏感页面避免整页转场。使用 CSS `zoom` 的宿主应检查相邻文字、弹层及固定工具条的采样位置。
+
+在原生增强器上，文档根元素的 `data-low="true"`、`data-playing="true"` 或 `data-glass-suspended="true"` 会请求 CSS 回退。排查时核对这些状态是否已随宿主业务恢复。
+
+无 WebGL2 时回退到 CSS。使用 `renderer="blur"` 可给显式镜片选择 CSS 路径。浏览器不支持背景滤镜、启用减少透明度或强制色时，应保证内容在实色表面上清晰可读。独立使用原版时，宿主需提供 `--surface` 和 `--text`。极光玻璃还使用 `--accent` 和 `--accent-2`。保留宿主现有内容安全策略。
+
+## 历史实现
+
+2.1 引入圆角法线与 SVG 位移纹理，2.3 将底栏与卡片的四项光学参数联动，2.4 接入 22 类玻璃控件。旧 `glass` 的 SVG 处理仍用于兼容已有页面。新版 `glass2` 的引擎与镜片共享代码见 `glass-ui/engine.ts`、`glass-ui/layer-runtime.ts` 及 [NOTICE](../assets/appearance/glass-ui/NOTICE.txt)。保留目录中的全部授权文件。

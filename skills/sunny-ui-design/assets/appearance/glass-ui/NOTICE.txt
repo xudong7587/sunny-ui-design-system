@@ -9,6 +9,8 @@ Downloaded 2027-01-01. Registry SHA-256
 All 42 files are derived from this registry. Sunny UI adds local class markers,
 passes optics and blur through GlassButton, gives RangeSlider formatted values
 and a minimum keyboard step, labels Switch and avoids shadowed types in Dialog.
+The effect and material values from glass-layer.tsx and glass-surface.tsx are
+shared by React and DOM hosts in layer-runtime.ts and surface-runtime.ts.
 Reproducible import in docs/import-glass-controls.mjs. Engine and shader constants
 are retained. utilities.css generated with Tailwind CSS 4.3.3 (Tailwind-LICENSE.txt).
 Embedded MIT notices remain in glass-surface.tsx, glass-tab-bar-motion.ts,

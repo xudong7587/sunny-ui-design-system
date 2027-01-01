@@ -1,3 +1,29 @@
+/* Use real background layers so the glass can sample the curved bands as the page scrolls.
+   The toolbar falls back to plain buttons in forced colours and reduced transparency. */
+html[data-material="glass2"] .sunny-studio:has(.studio-glass-tool) {
+  --studio-sheen:rgb(255 255 255 / .65);
+  background:
+    radial-gradient(ellipse 86% 65% at 105% -14%,transparent 42%,
+      color-mix(in srgb,var(--accent-2) 25%,transparent) 76%,var(--studio-sheen) 76.4%,transparent 87%),
+    radial-gradient(ellipse 86% 75% at -4% 70%,transparent 44%,
+      color-mix(in srgb,var(--accent-3) 17%,transparent) 72%,var(--studio-sheen) 72.4%,transparent 82%),
+    linear-gradient(120deg,color-mix(in srgb,var(--accent) 25%,var(--bg)),var(--bg) 44%,
+      color-mix(in srgb,var(--accent-3) 22%,var(--bg)));
+  background-attachment:fixed;
+}
+html[data-theme="dark"][data-material="glass2"] .sunny-studio:has(.studio-glass-tool) {
+  --studio-sheen:rgb(200 230 255 / .18);
+}
+.sunny-studio .sunny-tools > .studio-glass-tool {
+  border-radius:50%; background:color-mix(in srgb,var(--surface) 48%,transparent);
+  box-shadow:inset 0 0 0 1px var(--mat-edge),0 2px 8px #14285012;
+}
+.sunny-tools .studio-glass-tool svg { width:21px; height:21px; }
+/* A changed count gets a motion wrapper. Keep its containing block the size of the button. */
+.studio-glass-tool > [data-glass-in]:last-child { position:absolute; inset:0; pointer-events:none; }
+.sunny-studio:has(.studio-glass-tool) .studio-demo-entry > button[aria-pressed=true] {
+  background:var(--highlight); border-radius:50%;
+}
 .studio-art { display:block; width:100%; max-width:100%; aspect-ratio:8/5; border-radius:var(--curve); }
 .studio-demo-entry { display:flex; align-items:center; position:relative; gap:10px; }
 .studio-demo-entry > button {
@@ -42,10 +68,18 @@
 .studio-glass-fields > div:first-child { width:100%; display:grid; gap:10px; }
 .studio-glass-fields .studio-title { width:100%; }
 .studio-glass-fields output { color:var(--text-2); }
+.sunny-page-heading .studio-gallery-link { text-decoration:none; }
+.sunny-page-heading .sunny-actions:has(.studio-gallery-link) { gap:10px; }
 .sunny-actions:has(.studio-view) { gap:8px; }
 .sunny-footer:has(a + a) { flex-wrap:wrap; }
 .sunny-footer a + a { margin-left:0; }
 .sunny-actions .studio-view button[aria-pressed] { width:36px; height:34px; min-height:0; min-width:0; }
 @media(max-width:960px) {
+  .sunny-page-heading .studio-gallery-link { min-height:44px; }
   .sunny-actions .studio-view button[aria-pressed] { height:38px; width:40px; }
+}
+@media(max-width:430px) {
+  .sunny-page-heading .studio-gallery-link { width:44px; padding-inline:0; }
+  .sunny-page-heading .studio-gallery-link span { display:none; }
+  .sunny-page-heading .studio-gallery-link svg { width:19px; height:19px; }
 }

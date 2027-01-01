@@ -1,9 +1,9 @@
 import { useState } from "react";
-import { List, Bell, BookmarkSimple, CheckCircle, Clock, Folders, FolderSimple,
+import { List, Bell, SlidersHorizontal, BookmarkSimple, CheckCircle, Clock, Folders, FolderSimple,
   GridFour, Hourglass, ListChecks, SquaresFour, PenNib, Plus, Stack, Star, Sun } from "@phosphor-icons/react";
 import { Print } from "./Print";
 import { StudioPageHeader, StudioCollection, StudioBadge, StudioEditor, StudioMetrics, StudioSections, StudioShell } from "../src";
-import { StudioButton, StudioSearch, useStudioGlassControls, GlassButtonGroup, GlassButtonGroupItem,
+import { StudioButton, StudioSearch, useStudioGlassControls, GlassButton, GlassButtonGroup, GlassButtonGroupItem,
   GlassButtonGroupSeparator, GlassInput, GlassTabs, RangeSlider, Checkbox } from "../src";
 import "./studio-demo.css";
 
@@ -59,14 +59,27 @@ export function StudioDemo() {
     setProjects(next); setDraft(undefined); setNotice(`已在此示例中保存「${draft.title.trim()}」`);
   };
   const dismiss = () => setDraft(undefined);
+  // Two independent toolbar actions. Keep the repeating artwork and stars on their shared surface.
+  const glass2 = controls.enabled && controls.glass2;
+  const ToolButton = glass2 ? GlassButton : "button";
+  const toolProps = glass2 ? { ...controls.field, pull:false, className:"studio-glass-tool" } : {};
   return <StudioShell brand={<><Sun weight="duotone" size={32} color="var(--accent)"/>Sunny UI</>}
     items={pages} active={current} onSelect={choose} tools={<>
-      <button aria-label="待确认项目" onClick={() => choose("reviews")}><ListChecks size={21}/><StudioBadge count={projects.filter(p=>p.status==="active").length}/></button>
-      <button aria-label="已完成项目" onClick={() => choose("notes")}><Bell size={21}/><StudioBadge count={projects.filter(p=>p.status==="done").length}/></button>
-    </>} footer={<>Sunny UI 2.4 · 本地交互示例<a href="?glass">液态玻璃控件</a><a href="?classic">经典组件</a></>}>
-    <StudioPageHeader title={pages.find(p=>p.id===current)?.label} actions={
-      <StudioButton primary icon={<Plus size={16}/>} onClick={() => setDraft({ title:"", type:"风景", id:projects.length, status:"active", favorite:false, hue:0 })}>新建项目</StudioButton>
-    }/>
+      <ToolButton {...toolProps} type="button" aria-label="待确认项目" onClick={() => choose("reviews")}><ListChecks size={21}/><StudioBadge count={projects.filter(p=>p.status==="active").length}/></ToolButton>
+      <ToolButton {...toolProps} type="button" aria-label="已完成项目" onClick={() => choose("notes")}><Bell size={21}/><StudioBadge count={projects.filter(p=>p.status==="done").length}/></ToolButton>
+    </>} footer={<>Sunny UI · 本地交互示例
+      {!glass2 && <a href="?glass">液态玻璃控件</a>}<a href="?classic">经典组件</a>
+    </>}>
+    <StudioPageHeader title={pages.find(p=>p.id===current)?.label} actions={<>
+      {glass2 && <GlassButton {...controls.field} asChild pull={false} icon={<SlidersHorizontal/>} iconPosition="start">
+        <a href="?glass" className="studio-gallery-link" aria-label="液态玻璃控件" title="液态玻璃控件">
+          <span>液态玻璃控件</span>
+        </a>
+      </GlassButton>}
+      <StudioButton primary icon={<Plus size={16}/>} onClick={() => setDraft({
+        title:"", type:"风景", id:projects.length, status:"active", favorite:false, hue:0,
+      })}>新建项目</StudioButton>
+    </>}/>
     <StudioMetrics compact items={[
       {label:"项目",value:matches.length,icon:<FolderSimple/>,onClick:()=>setSection("all")},
       {label:"进行中",value:matches.length-done,icon:<Hourglass/>,onClick:()=>setSection("active")},

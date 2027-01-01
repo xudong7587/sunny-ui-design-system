@@ -39,17 +39,17 @@ function useCompact() {
 export function GlassDock({ children, settings, dynamicInk = false, sample = false }: {
   children: ReactNode; settings: GlassSettings; dynamicInk?: boolean; sample?: boolean;
 }) {
+  const { material } = useStudioAppearance();
   const node = useRef<HTMLDivElement>(null);
   const controller = useRef<ReturnType<typeof createGlassDock> | null>(null);
-  const initial = useRef(settings);
   useEffect(() => {
-    const lens = createGlassDock(node.current!, initial.current);
+    const lens = createGlassDock(node.current!, settings);
     controller.current = lens;
     return () => { lens.dispose(); controller.current = null; };
-  }, []);
-  useEffect(() => { controller.current?.setDynamicInk(dynamicInk); }, [dynamicInk]);
+  }, [material]);
+  useEffect(() => { controller.current?.setDynamicInk(dynamicInk); }, [dynamicInk,material]);
   useEffect(() => { controller.current?.update(settings); }, [settings]);
-  return <div ref={node} className="sunny-dock-face sunny-glass-toolbar" inert={sample}
+  return <div ref={node} className="sunny-dock-face sunny-glass-toolbar" data-glass-skip="" inert={sample}
     role={sample ? undefined : "navigation"} aria-label={sample ? undefined : "移动导航"} aria-hidden={sample || undefined}>
     {children}
   </div>;
@@ -91,7 +91,7 @@ export function StudioAppearancePicker({ sample }: { sample?: ReactNode }) {
   useLayoutEffect(() => {
     if (!open || !panel.current) return;
     if (material === "frosted" || material === "aurora") return enhanceLiquidGlass(panel.current, {variant:material});
-    if (material !== "glass") return;
+    if (material !== "glass" && material !== "glass2") return;
     const controller = createGlassCard(panel.current, { ...dock, opacity:cardOpacity }, studioCorners[cornerLevel][1]);
     lens.current = controller;
     return () => { controller.dispose(); lens.current = null; };
@@ -119,8 +119,8 @@ export function StudioAppearancePicker({ sample }: { sample?: ReactNode }) {
   return <div className="appearance-anchor">
     <button ref={trigger} type="button" className="appearance-btn" aria-label="外观" aria-expanded={open}
       aria-haspopup="dialog" aria-controls={id} popoverTarget={id} onClick={position}><Palette size={18}/><span>外观</span></button>
-    <div ref={panel} id={id} popover="auto" role="dialog" aria-labelledby={id+"-title"}
-      className={`appearance-pop sunny-studio-picker${material === "glass" ? " sunny-card-face" : ""}${tuning ? " tuning" : ""}`}
+    <div ref={panel} data-glass-skip="" id={id} popover="auto" role="dialog" aria-labelledby={id+"-title"}
+      className={`appearance-pop sunny-studio-picker${(material === "glass" || material === "glass2") ? " sunny-card-face" : ""}${tuning ? " tuning" : ""}`}
       onToggle={event => {
         const next = event.newState === "open";
         setOpen(next);
@@ -176,8 +176,8 @@ export function StudioAppearancePicker({ sample }: { sample?: ReactNode }) {
               })}</div>
             </div>)}
           </div>
-          <StudioSlider controls={controls} label="卡片不透明度" value={cardOpacity} onChange={setCardOpacity}/>
-          <div className="sunny-glass-caption"><small>{material === "glass" ? "仅调整卡片，底栏单独保存" : "仅用于液态玻璃卡片，切换后生效"}</small>
+          <StudioSlider key={material} controls={controls} label="卡片不透明度" value={cardOpacity} onChange={setCardOpacity}/>
+          <div className="sunny-glass-caption"><small>{(material === "glass" || material === "glass2") ? "仅调整卡片，底栏单独保存" : "仅用于液态玻璃卡片，切换后生效"}</small>
             <button type="button" onClick={() => setCardOpacity(0)}>恢复 0%</button></div>
         </>}
       </div>
@@ -216,7 +216,7 @@ export function StudioShell({ brand, items, active, onSelect, tools, children, f
       aria-current={indirect ? "page" : undefined}><SquaresFour/><span>更多</span></button>}
   </>;
   return <div className="sunny-studio">
-    <header className="topbar sunny-studio-top"><div>
+    <header className="topbar sunny-studio-top" data-glass-skip=""><div>
       <div className="sunny-brand">{brand}</div>
       {!compact && <nav aria-label="主导航">{items.map(entry)}</nav>}
       <div className="sunny-tools"><StudioAppearancePicker sample={contents(true)}/>{tools}</div>
@@ -225,7 +225,7 @@ export function StudioShell({ brand, items, active, onSelect, tools, children, f
     {footer && <footer className="sunny-footer">{footer}</footer>}
     {compact && <>
       <GlassDock settings={dock} dynamicInk={dynamicInk}>{contents()}</GlassDock>
-      {hasMore && <div className="sunny-more panel sunny-scroll-area" popover="auto" ref={more} id={id}
+      {hasMore && <div className="sunny-more panel sunny-scroll-area" data-glass-skip="" popover="auto" ref={more} id={id}
         onToggle={event => {
           const open = event.newState === "open";
           setExpanded(open);
@@ -304,10 +304,16 @@ export function StudioEditor({ title, preview, actions, children, onClose }: {
   const id = useId();
   useEffect(() => {
     const dialog = ref.current!;
+    const content = dialog.closest(".sunny-main");
+    const skipped = content?.hasAttribute("data-glass-skip");
+    content?.setAttribute("data-glass-skip", "");
     dialog.showModal();
-    return () => dialog.close();
+    return () => {
+      dialog.close();
+      if (!skipped) content?.removeAttribute("data-glass-skip");
+    };
   }, []);
-  return <dialog ref={ref} className="sunny-editor" aria-labelledby={id} onCancel={event => { event.preventDefault(); onClose(); }}>
+  return <dialog ref={ref} className="sunny-editor" data-glass-skip="" aria-labelledby={id} onCancel={event => { event.preventDefault(); onClose(); }}>
     <header><h2 id={id}>{title}</h2><button type="button" className="pop-close" aria-label="关闭" onClick={onClose}><X size={16}/></button></header>
     <div className="sunny-editor-body sunny-scroll-area"><aside>{preview}</aside>
       <section className="sunny-scroll-area">{children}</section></div>

@@ -1,38 +1,35 @@
-# Studio 液态玻璃
+# Sunny UI 2.5 玻璃接入与排查
 
-按钮、滑块、搜索栏及其余交互见 [2.4 玻璃控件](../skills/sunny-ui-design/references/glass-controls.md)。请先读 [2.4 六项参数、图标随背景变色、卡片独立设置和接入代码](../skills/sunny-ui-design/references/liquid-glass.md)。下方为原有显式玻璃组件的兼容说明。
+工作区的「液态玻璃」和「液态玻璃 2.0」分别使用 `glass` 和 `glass2`。升级保留原选择。新版由 [Liquid Glass UI](https://liquidglass.onemorethink.dev/docs) 的 WebGL2 引擎处理，原生 DOM 与 React 使用同一份镜片代码。
 
-2.1 复用 SunnyTV 的圆角距离、法线与 circleMap 折射算法，将几何信息写进 SVG 位移纹理，再对元素背后的真实网页内容做柔化和折射。没有采集页面截图、读取业务内容或逐帧复制 DOM。浏览器滚动和背景变化不需要重新生成纹理。
+## 选择入口
 
-React 项目使用完整 SunnyUI 样式：
+- **完整工作区**　从 `@xudong7587/sunny-ui-design-system` 导入 `configureStudio` 与 `StudioShell`。新工作区若要初次使用新版，传 `initialMaterial: "glass2"`。已有用户从「外观」手动切换。参见[接入说明](../skills/sunny-ui-design/references/integration.md)。
+- **局部控件**　从同包 `/glass-controls` 导入 `GlassButton`、`GlassSearch`、`RangeSlider` 等。完整清单见 [22 类控件](../skills/sunny-ui-design/references/glass-controls.md)。支持 `browser` 条件的打包器会自动加载对应 CSS。Node 与 SSR 入口不导入 CSS，按需在客户端布局载入 `/styles.css` 或 `/glass-controls.css`。
+- **独立镜片**　给 `LiquidGlass` 或 `useLiquidGlass` 传 `variant: "glass2"`。原生网页使用 `/liquid-glass` 和 `/liquid-glass.css`。支持单节点挂载和按属性批量接入，见[示例与选择器](../skills/sunny-ui-design/references/liquid-glass.md#原生网页批量接入)。
+- **复制源码**　保留完整 `skills/sunny-ui-design/assets/appearance/`。在应用入口加载 `appearance.css`。构建后的静态站点要一起复制所有依赖分块，并从 HTTP 服务验证带子目录的页面。
 
-```tsx
-import { LiquidGlass } from "@xudong7587/sunny-ui-design-system";
-import "@xudong7587/sunny-ui-design-system/styles.css";
+## 检查玻璃表面
 
-<LiquidGlass className="sunny-glass-toolbar" radius={999} role="navigation" aria-label="主导航">
-  <button aria-current="page">首页</button>
-  <button>项目</button>
-</LiquidGlass>
+1. 先确认根上的 `data-material` 或显式组件的 `variant` 是 `glass2`。未指定 `variant` 的独立组件继续走原版。检查两套设置的[存储键](../skills/sunny-ui-design/references/liquid-glass.md#光学与存储)。
+2. 检查样式和分块请求。原生镜片会添加画布，首帧完成后标记 `data-glass-ready`。对照无 WebGL2、减少透明度和强制色的回退结果。保留宿主安全策略。
+3. 排除原生输入框上的不透明底色、重复的阴影或高光伪元素。只给外层容器添加镜片。检查宿主是否通过全局规则给所有画布强制设置了尺寸。见[宿主样式处理](../skills/sunny-ui-design/references/liquid-glass.md#处理已有样式)。
+4. 在有滚动、固定栏、弹层或 CSS `zoom` 的页面检查相邻文字和图片。新版在浏览器本地按 DOM 绘制近似背景，跨域图片、伪元素和复杂滤镜可能与实际画面有差异。敏感区域用 `data-glass-skip` 排除。独立镜片可指定 `except` 跳过选中的前景子树。
+5. 切换两种玻璃、切回普通材质并刷新。确认高光、卡片不透明度、底栏圆角及图标取色的值互不覆盖。检查键盘焦点、触控、搜索内容和未保存的草稿。
+
+## 更新上游代码
+
+固定来源和指纹见 [NOTICE](../skills/sunny-ui-design/assets/appearance/glass-ui/NOTICE.txt)。使用与记录匹配的本地注册表快照进行校验。
+
+```sh
+node docs/import-glass-controls.mjs registry.json --check
+pnpm typecheck
+pnpm build
+node docs/verify-glass-exports.mjs --consumer
 ```
 
-内部按钮保持普通 HTML。`variant` 支持 `glass`、`frosted`、`aurora`；`renderer` 默认 `auto`，也可显式设为 `blur`。`radius` 是 CSS 像素。工具栏内边距保持四边相等，内层实际半径为外框经过胶囊钳制后的半径减去内边距与边框。例如外框33px、间距7px，内层26px。
+需要重新生成时，在审核源文件与授权后去掉 `--check`。导入脚本调用 `docs/split-glass-layer.mjs` 提取共享的 `layer-runtime.ts` 和 `surface-runtime.ts`。保留上游着色器与许可证。CSS 缩放只换算视口采样区域和画布坐标，悬停与拖动的形变仍由引擎处理。
 
-已有按钮、弹窗或原生 popover 可使用 `useLiquidGlass<HTMLDialogElement>()`；纯网页可只导入没有 React 依赖的入口：
+## 版本兼容
 
-```js
-import { enhanceLiquidGlass } from "@xudong7587/sunny-ui-design-system/liquid-glass";
-import "@xudong7587/sunny-ui-design-system/liquid-glass.css";
-const dispose = enhanceLiquidGlass(document.querySelector(".my-glass"));
-// 移除组件时调用 dispose()，释放观察器、SVG 和媒体查询监听。
-```
-
-单独导入玻璃 CSS 不会引入全站预览样式。宿主需提供 `--surface`、`--text`，极光还使用 `--accent`、`--accent-2`。可将构建的 `dist/liquid-glass.js` 和玻璃 CSS 作为静态文件使用；SunnyTV 官网即采用同一份构建。注意宿主类名冲突。
-
-需要磨砂阅读区时，在玻璃外框内加入 `.sunny-glass-reading`。父框四边留相同间距，内层同心半径会由增强器计算；不要手写一个与外框无关的固定圆角。阅读层65%底色帮助区分背景。
-
-调用 `configureAppearance()` 后，`glass/frosted/aurora` 会自动增强 `.topbar`、`.sunny-picker`、`.task-dialog` 和 `dialog.detail`。其他材质不改变；原生 dialog 的焦点和 Esc 行为保留，玻璃弹窗外侧不压暗。没有调用此函数的宿主可自行调用 `installLiquidGlass()`，其返回值也是清理函数。
-
-自动模式只在已验证的 Chromium 路径启用 SVG 背景折射。其他引擎使用原生背景模糊；没有背景滤镜、减少透明度或强制颜色时采用实色。实际浏览器视觉可能不同，不能把 Android 的 AGSL 性能或 Android 版本要求套在网页上。位移图片是本地生成的 `data:` URL；限制该图片来源的 CSP 宿主应使用 `renderer="blur"`，无需放宽脚本权限。
-
-几何纹理最长边640像素，只在尺寸和圆角改变时更新；没有空闲帧循环。第三方来源、固定版本和修改范围见 `liquid-glass-NOTICE.txt`，Apache-2.0 许可全文随目录保留。
+2.1 的圆角法线与 SVG 位移纹理、2.3 的底栏和卡片设置在原版中保留。2.4 引入 22 类控件。新增材质独立于原有 16 项基础预设，原来的 `glass`、`frosted` 和 `aurora` 标识保持有效。历史算法的来源及授权见[来源与许可](sources.md)。

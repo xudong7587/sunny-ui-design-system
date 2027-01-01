@@ -3,7 +3,7 @@
 import { useId, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import { MagnifyingGlass } from "@phosphor-icons/react";
 import { accents, useStudioAppearance } from "./AppearancePicker";
-import { glassFrostPx, glassPresets } from "./dock-glass";
+import { glassFrostPx, studioOptics } from "./liquid-glass";
 import { GlassButton, GlassInput, RangeSlider, Switch } from "./GlassControls";
 
 const solid = "(forced-colors: active), (prefers-reduced-transparency: reduce)";
@@ -20,16 +20,15 @@ export function useControlStyle({ material, theme, color: palette, dock }: Appea
   const tone = accents.find(c => c.id === palette)?.[theme];
   const color = palette === "amber" && theme === "dark" ? "#e8c07c" :
     typeof tone === "string" ? tone : tone?.[0];
-  const { highlight, shadow, depth, frost } = dock;
-  const refraction = depth / glassPresets.clear.depth;
-  const optics = {
-    light: Math.sqrt(highlight / glassPresets.clear.highlight),
-    shadow: shadow / glassPresets.clear.shadow,
-    refraction, clearBlur: 0, clearBlurEdge: 0,
+  const { frost } = dock;
+  const optics = material === "glass2" ? studioOptics(dock) : {
+    light: Math.sqrt(dock.highlight / 17), shadow: dock.shadow / 59,
+    refraction: dock.depth / 66, clearBlur: 0, clearBlurEdge: 0,
   };
+  const { refraction } = optics;
   const field = { surface: "liquid" as const, blur: glassFrostPx(frost), optics };
   const slider = { theme, color, refraction: 37 * refraction, rimIntensity: Math.min(1, .55 * optics.light) };
-  return { enabled: material === "glass" && !opaque, theme, color, slider, field };
+  return { glass2: material === "glass2", enabled: (material === "glass" || material === "glass2") && !opaque, theme, color, slider, field };
 }
 
 export function useStudioGlassControls() {

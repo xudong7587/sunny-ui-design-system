@@ -7,6 +7,7 @@ const path=require('node:path');
   const browser=await chromium.launch(launchOptions);
   try {
     const page=await browser.newPage({offline:true,locale:'zh-CN',viewport:{width:1440,height:1050}});
+    page.setDefaultTimeout(90000); // Allow software WebGL to compile the full workspace after the offline navigation.
     const errors=[], net=[];
     page.on('pageerror', err=>errors.push(err.message));
     page.on('request',req=>{if (/^https?:/.test(req.url()))net.push(req.url());});
@@ -24,7 +25,7 @@ const path=require('node:path');
     await click('继续编辑');
     await role('link','返回 Sunny UI 工作空间').click();
     await click('外观');
-    await role('radio','液态玻璃').click();
+    await role('radio','液态玻璃 2.0').click();
     await click('主按钮微调');
     const light=role('slider','高光');
     await light.press('ArrowRight');

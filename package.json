@@ -1,6 +1,6 @@
 {
   "name": "@xudong7587/sunny-ui-design-system",
-  "version": "2.4.0",
+  "version": "2.5.0",
   "private": true,
   "type": "module",
   "license": "GPL-3.0-only",
@@ -17,15 +17,28 @@
   "exports": {
     ".": {
       "types": "./dist-types/src/index.d.ts",
+      "browser": "./dist/sunny-ui.browser.js",
       "import": "./dist/sunny-ui.js"
     },
-    "./styles.css": "./dist/appearance.css",
+    "./styles.css": {
+      "types": "./dist-types/src/styles.d.ts",
+      "style": "./dist/appearance.css",
+      "browser": "./dist/styles.browser.js",
+      "default": "./dist/appearance.css"
+    },
     "./glass-controls": {
       "types": "./dist-types/skills/sunny-ui-design/assets/appearance/GlassControls.d.ts",
+      "browser": "./dist/glass-controls.browser.js",
       "import": "./dist/glass-controls.js"
     },
-    "./glass-controls.css": "./skills/sunny-ui-design/assets/appearance/glass-controls.css",
-    "./liquid-glass.css": "./skills/sunny-ui-design/assets/appearance/liquid-glass.css",
+    "./glass-controls.css": {
+      "types": "./dist-types/src/styles.d.ts",
+      "default": "./dist/control-styles.css"
+    },
+    "./liquid-glass.css": {
+      "types": "./dist-types/src/styles.d.ts",
+      "default": "./dist/dom-styles.css"
+    },
     "./liquid-glass": {
       "types": "./dist-types/skills/sunny-ui-design/assets/appearance/liquid-glass.d.ts",
       "import": "./dist/liquid-glass.js"

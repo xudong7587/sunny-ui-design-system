@@ -78,6 +78,6 @@ export function QueueSummary({ rows, select }: {
 
 ## 保持共用质感
 
-- 保留 [16 种材质、10 种单色和 16 种多色](design-standard.md)。用 `clear` 配 `blue` 检查密集表格，用 `paper` 配 `celadon` 检查长文，用 `glass` 配 `catppuccin` 检查图文混排。这些是验收组合，切换页面时保留用户选择。
+- 保留 [17 种材质、10 种单色和 16 种多色](design-standard.md)。用 `clear` 配 `blue` 检查密集表格，用 `paper` 配 `celadon` 检查长文，分别用 `glass` 和 `glass2` 配 `catppuccin` 检查图文混排。这些是验收组合，切换页面时保留用户选择。
 - 正文、次要信息和主操作分别使用 `--text`、`--text-2`、`--accent`。状态同时写明文字。一个独立阅读区域只给最外层加 `.panel` 或 `data-sunny-card`，里面用留白、对齐或 `--rule` 分隔。图片网格直接排列图文，避免给每张海报、标题和按钮重复套玻璃。
 - 在 1440、960、390、320px 下走完主要操作，再用空数据、单条、长标题、缺图和失败重试复查。检查最后一项能否点到、键盘焦点是否清楚、同一主题滚动时[玻璃底栏](liquid-glass.md)在明暗背景上是否可读。

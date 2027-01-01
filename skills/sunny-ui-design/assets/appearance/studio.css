@@ -410,3 +410,15 @@ html[data-material=clear] .sunny-studio .sunny-main :is(.sunny-collection,.sunny
   .sunny-ink-switch[aria-checked="true"] i { background:Highlight; }
   .sunny-ink-switch i::before { background:Canvas; }
 }
+
+/* Keep the glass inset from the header edges, including at the compact breakpoint. */
+html[data-material="glass2"] .sunny-studio-top nav { gap:clamp(4px,.5vw,10px); }
+html[data-material="glass2"] .sunny-studio-top nav button {
+  height:40px; padding-inline:clamp(8px,1.1vw,16px); border-radius:999px;
+}
+html[data-material="glass2"] .sunny-studio-top nav button[aria-current]::after {display:none}
+html[data-material="glass2"] .sunny-studio-top nav button[aria-current],
+html[data-material="glass2"] .sunny-sections button[aria-pressed="true"] {
+  color:color-mix(in srgb,var(--text) 58%,var(--accent)); --glass-tint:var(--accent);
+}
+html[data-material="glass2"] .sunny-studio .appearance-btn {border-radius:999px}

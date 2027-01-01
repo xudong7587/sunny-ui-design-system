@@ -21,7 +21,7 @@
 
 ## 接入与回退
 
-现有 React 接入只需完整复制 appearance 目录，并在挂载前调用 `configureAppearance`。不要只复制生成的两个基础文件而遗漏扩展。构建包继续使用包根导出与 `/styles.css`。
+现有 React 接入只需完整复制 appearance 目录，并在挂载前调用 `configureAppearance`。不要只复制生成的两个基础文件而遗漏扩展。支持 `browser` 条件的打包器从包根导入组件时自动加载完整样式，其他环境按需加载 `/styles.css`。
 
 自行管理外观的独立宿主可从包根导入 `installMaterialRefinements()`，其返回清理函数 `()=>void`。常规接入已由 `configureAppearance` 自动调用，无需重复初始化。
 
@@ -36,7 +36,7 @@
 ## 保持的契约
 
 - 其余十种材质不套用六项的新阴影、边线或圆角规则。
-- `glass/frosted/aurora` 继续现有玻璃路径，保留同心圆角与弹窗外侧不压暗。Studio 底栏与 液态玻璃卡片遵循 [2.3 玻璃规范](liquid-glass.md)。
+- `glass/frosted/aurora` 继续既有玻璃路径，新增 `glass2` 由独立引擎处理。两种液态玻璃均不叠加六材质的纹理。具体规则见[光学与存储](liquid-glass.md#光学与存储)。
 - 明暗、材质、配色、圆角继续独立保存；已有 `<prefix>-theme/material/color/corner/glass-opacity` 值、旧值兼容和跨标签同步保留，不新增迁移要求。
 - 配色预设、字体、业务布局与交互职责保持；缩略图属于材质选择提示，实际验收以真实面板与控件为准。
 

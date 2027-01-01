@@ -1,3 +1,4 @@
+import "../skills/sunny-ui-design/assets/appearance/appearance.css";
 import { createRoot } from "react-dom/client";
 import { lazy, Suspense, useRef, useState } from "react";
 import { StudioDemo } from "./StudioDemo";
@@ -7,7 +8,7 @@ import { GlassShowcase } from "./GlassShowcase";
 const params = new URLSearchParams(location.search);
 const classic = params.has("classic");
 if (classic) configureAppearance({ storagePrefix: "sunny-ui-demo", initialGlass: "light" });
-else configureStudio({ storagePrefix: "sunny-ui-studio" });
+else configureStudio({ storagePrefix: "sunny-ui-studio", initialMaterial: "glass2" });
 function Demo() {
  const [theme,setTheme] = useAppearanceTheme();
  const [menu,setMenu] = useState(false);

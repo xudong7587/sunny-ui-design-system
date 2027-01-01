@@ -33,7 +33,7 @@ export function watchGlassForeground(panel: HTMLElement) {
         else covered.delete(target);
       }
     }, {rootMargin: margins.map(n => Math.round(n) + "px").join(" ")});
-    const targets = new Set<Element>(page.querySelectorAll("input,textarea,select,svg,img,video,canvas,.btn"));
+    const targets = new Set<Element>(page.querySelectorAll("input,textarea,select,svg,img,video,canvas:not([data-sunny-layer]),.btn"));
     const text = document.createTreeWalker(page, NodeFilter.SHOW_TEXT);
     while (text.nextNode()) {
       const parent = text.currentNode.parentElement;

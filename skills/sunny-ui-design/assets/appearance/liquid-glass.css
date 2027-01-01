@@ -1,5 +1,5 @@
 /* SunnyTV glass extension, 2026-10-23. preview.css remains the verbatim 2.0 design source. */
-[data-sunny-glass]{
+[data-sunny-glass]:where(:not([data-sunny-glass="glass2"])){
   --sunny-glass-opacity:var(--sunny-glass-user-opacity,11%);
   position:relative;
   background:color-mix(in srgb,var(--surface) var(--sunny-glass-opacity),transparent);
@@ -10,10 +10,10 @@
   backdrop-filter:blur(2.2px) saturate(.85);
   -webkit-backdrop-filter:blur(2.2px) saturate(.85);
 }
-[data-sunny-glass][data-glass-renderer="refracted"]{backdrop-filter:var(--sunny-glass-filter,blur(2.2px) saturate(.85))}
+[data-sunny-glass]:where(:not([data-sunny-glass="glass2"]))[data-glass-renderer="refracted"]{backdrop-filter:var(--sunny-glass-filter,blur(2.2px) saturate(.85))}
 [data-sunny-glass="frosted"]{--sunny-glass-opacity:var(--sunny-glass-user-opacity,11%);backdrop-filter:blur(8px) saturate(.85);-webkit-backdrop-filter:blur(8px) saturate(.85)}
 [data-sunny-glass="aurora"]{background:linear-gradient(125deg,color-mix(in srgb,var(--accent) 9%,transparent),transparent 55%,color-mix(in srgb,var(--accent-2) 8%,transparent)),color-mix(in srgb,var(--surface) var(--sunny-glass-opacity),transparent)}
-[data-sunny-glass]::after{
+[data-sunny-glass]:where(:not([data-sunny-glass="glass2"]))::after{
   content:"";position:absolute;inset:0;z-index:1;pointer-events:none;border-radius:inherit;padding:1px;
   background:linear-gradient(135deg,rgb(255 255 255 / .54),rgb(255 255 255 / .04) 42%,rgb(255 255 255 / .12) 70%,rgb(255 255 255 / .32));
   mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);mask-composite:exclude;
@@ -43,3 +43,53 @@
 .sunny-glass-opacity-control small,.sunny-glass-opacity-ends{font-size:11px;color:var(--muted)}
 .sunny-glass-opacity-preview{padding:24px 12px;border-radius:calc(12px * var(--corner-scale,1));background:linear-gradient(125deg,var(--accent),var(--accent-2),var(--accent-3));overflow:hidden}
 .sunny-glass-opacity-preview>div{padding:16px;display:grid;gap:6px}
+
+/* DOM and React use the same upstream GlassLayer. Keep a readable surface until the first frame. */
+:where([data-sunny-glass="glass2"]) {
+  position:relative;
+  isolation:isolate;
+}
+[data-sunny-glass="glass2"] {
+  --sunny-glass-opacity:var(--sunny-glass-user-opacity,11%);
+  background:color-mix(in srgb,var(--surface,Canvas) var(--sunny-glass-opacity),transparent);
+  border:1px solid color-mix(in srgb,var(--text,CanvasText) 9%,transparent);
+  border-radius:min(24px,calc(22px * var(--corner-scale,1)));
+  box-shadow:0 10px 26px rgb(8 14 24 / .12);
+  color:var(--text,CanvasText);
+  -webkit-backdrop-filter:blur(var(--sunny-lens-blur,2px));
+  backdrop-filter:blur(var(--sunny-lens-blur,2px));
+}
+[data-sunny-glass="glass2"][data-glass-host] { isolation:isolate; }
+[data-sunny-glass="glass2"][data-glass-host][data-glass-ready] {
+  background:transparent!important; border-color:transparent!important; box-shadow:none!important;
+  -webkit-backdrop-filter:none!important; backdrop-filter:none!important;
+}
+[data-sunny-glass="glass2"][data-glass-host][data-glass-ready]::after,
+[data-glass-host][data-glass-ready].sunny-dock-face::before { display:none!important; }
+[data-sunny-glass="glass2"]:not([data-glass-ready]) > canvas[data-sunny-layer] { visibility:hidden; }
+[data-sunny-glass="glass2"] > canvas[data-sunny-layer] { display:block; border:0; padding:0; margin:0; }
+[data-sunny-glass="glass2"]:not([data-glass-ready])::after {
+  content:""; position:absolute; inset:0; pointer-events:none; border-radius:inherit;
+  box-shadow:inset 0 1px 1px #ffffff80,inset 0 -1px 1px #39567533;
+  opacity:var(--sunny-dock-shine,var(--sunny-lens-light,1));
+}
+.topbar[data-sunny-glass="glass2"]{position:sticky;border-radius:0;overflow:clip}
+.sunny-editor[data-sunny-glass="glass2"]{position:fixed;overflow:clip}
+.sunny-editor[data-sunny-glass="glass2"]::backdrop{background:rgb(9 18 31 / .34)}
+[data-sunny-glass="glass2"][data-glass-renderer="solid"] { background:var(--surface,Canvas); backdrop-filter:none; -webkit-backdrop-filter:none; }
+[data-sunny-glass="glass2"]:is(button,a) { border:0; border-radius:var(--ui-radius,14px); }
+.sunny-dock-face button[data-sunny-glass="glass2"] { border-radius:max(0px,calc(var(--sunny-dock-radius,27px) - 5px)); }
+@media (forced-colors: active) { [data-sunny-glass="glass2"] { background:Canvas!important; color:CanvasText; border:1px solid CanvasText; } }
+
+.sunny-studio .appearance-btn[data-sunny-glass="glass2"] {border-radius:50%}
+.sunny-studio .sunny-glass-open[data-sunny-glass="glass2"] {border-radius:999px}
+
+/* A backdrop for hosts using Sunny UI's material tokens. Artwork can replace it. */
+html[data-material="glass2"] {
+  --mat-page:radial-gradient(ellipse at 8% 2%,color-mix(in srgb,var(--accent) 23%,transparent),transparent 55%),
+    radial-gradient(ellipse at 86% 85%,color-mix(in srgb,var(--accent-3) 19%,transparent),transparent 56%),var(--bg);
+  --mat-control:color-mix(in srgb,var(--surface) 35%,transparent);
+  --mat-edge:color-mix(in srgb,var(--text) 12%,transparent);
+  --mat-fill:color-mix(in srgb,var(--surface) 28%,transparent);
+  --mat-shadow:0 6px 24px rgb(14 30 57 / .09);
+}

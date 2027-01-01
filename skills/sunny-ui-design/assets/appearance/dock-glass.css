@@ -3,18 +3,34 @@
   box-sizing: border-box; position: relative; display: flex; align-items: center; width: min(296px,100%); height: 54px;
   padding: 4px; gap: 0; border-radius: var(--sunny-dock-radius, 27px);
 }
+/* Fallback while the upstream renderer compiles, or with WebGL2 disabled. */
+:is(.sunny-card-face,.sunny-dock-face)[data-sunny-glass="glass2"] {
+  border:none; border-radius:var(--sunny-dock-radius); corner-shape:round;
+  transition-property:color, background-color;
+}
+.sunny-dock-face[data-sunny-glass="glass2"] button { corner-shape:round; }
+.sunny-dock-face[data-sunny-glass="glass2"]:not([data-glass-renderer="solid"]) { padding:5px; }
+:is(.sunny-dock-face,.sunny-card-face)[data-sunny-glass="glass2"]:not([data-glass-renderer="solid"]) {
+  background:color-mix(in srgb,var(--surface,Canvas) var(--sunny-glass-opacity),transparent);
+  box-shadow:var(--sunny-dock-shadow);
+  -webkit-backdrop-filter:var(--sunny-dock-frost); backdrop-filter:var(--sunny-dock-frost);
+}
+/* The large upstream card uses an outer CSS shadow, not a second lens. */
+.sunny-card-face[data-sunny-glass="glass2"][data-glass-host][data-glass-ready] {
+  box-shadow:var(--sunny-dock-shadow)!important;
+}
 /* Geometry and the one highlight mask follow the same circles, including during slider changes. */
-:is(.sunny-card-face,.sunny-dock-face)[data-sunny-glass],
-:is(.sunny-card-face,.sunny-dock-face)[data-sunny-glass]::after {
+:is(.sunny-card-face,.sunny-dock-face)[data-sunny-glass="glass"],
+:is(.sunny-card-face,.sunny-dock-face)[data-sunny-glass="glass"]::after {
   border-radius:var(--sunny-dock-radius); corner-shape:round;
   transition-property:color, background-color;
 }
-.sunny-dock-face[data-sunny-glass] button { corner-shape:round; }
-.sunny-card-face[data-sunny-glass]:not([data-glass-renderer="solid"]) {
+.sunny-dock-face[data-sunny-glass="glass"] button { corner-shape:round; }
+.sunny-card-face[data-sunny-glass="glass"]:not([data-glass-renderer="solid"]) {
   background: color-mix(in srgb,var(--surface) var(--sunny-glass-opacity),transparent);
 }
-.sunny-dock-face[data-sunny-glass]:not([data-glass-renderer="solid"]) { padding:5px; }
-:is(.sunny-dock-face,.sunny-card-face)[data-sunny-glass]:not([data-glass-renderer="solid"]) {
+.sunny-dock-face[data-sunny-glass="glass"]:not([data-glass-renderer="solid"]) { padding:5px; }
+:is(.sunny-dock-face,.sunny-card-face)[data-sunny-glass="glass"]:not([data-glass-renderer="solid"]) {
   --sunny-dock-glint: white;
   --sunny-dock-top: rgb(255 255 255 / .86);
   --sunny-dock-side: rgb(104 151 196 / .26);
@@ -24,10 +40,10 @@
   backdrop-filter: var(--sunny-dock-frost);
 }
 /* No blur at zero frost. Never inherit the legacy glass toolbar filter. */
-:is(.sunny-dock-face,.sunny-card-face)[data-sunny-glass][data-glass-renderer="refracted"] {
+:is(.sunny-dock-face,.sunny-card-face)[data-sunny-glass="glass"][data-glass-renderer="refracted"] {
   backdrop-filter: var(--sunny-dock-filter,var(--sunny-dock-frost));
 }
-html:is([data-theme="dark"],[data-material="neon"]) :is(.sunny-dock-face,.sunny-card-face)[data-sunny-glass] {
+html:is([data-theme="dark"],[data-material="neon"]) :is(.sunny-dock-face,.sunny-card-face)[data-sunny-glass="glass"] {
   --sunny-dock-glint: rgb(245 251 255 / .8);
   --sunny-dock-top: rgb(229 239 255 / .4);
   --sunny-dock-side: rgb(165 193 231 / .14);
@@ -35,7 +51,7 @@ html:is([data-theme="dark"],[data-material="neon"]) :is(.sunny-dock-face,.sunny-
 }
 /* One continuous highlight. The four quarter circles and the straight
    sections use the same light falloff as the corner radius changes. */
-:is(.sunny-dock-face,.sunny-card-face)[data-sunny-glass]:not([data-glass-renderer="solid"])::after {
+:is(.sunny-dock-face,.sunny-card-face)[data-sunny-glass="glass"]:not([data-glass-renderer="solid"])::after {
   --r: var(--sunny-dock-radius);
   --b: var(--sunny-dock-bevel);
   --span: calc(100% - 2 * var(--r));
@@ -130,20 +146,20 @@ html:is([data-theme="dark"],[data-material="neon"]) :is(.sunny-dock-face,.sunny-
 /* Keep the top/bottom navigation outside transparent sheets. At smaller heights
    leave the rest of the native popover scrollable instead of shrinking controls. */
 @media (min-width:721px) {
-  html[data-material="glass"] .appearance-pop.sunny-studio-picker {
+  html:is([data-material="glass"],[data-material="glass2"]) .appearance-pop.sunny-studio-picker {
     --sunny-sheet-top:max(var(--picker-y,74px),calc(var(--bar) + 8px),env(safe-area-inset-top));
     top:var(--sunny-sheet-top);
     max-height:min(860px,calc(100dvh - var(--sunny-sheet-top) - 16px));
   }
 }
 @media (max-width:960px) and (min-height:380px) {
-  html[data-material="glass"] .appearance-pop.sunny-studio-picker,
-  html[data-material="glass"] .sunny-more.panel {
+  html:is([data-material="glass"],[data-material="glass2"]) .appearance-pop.sunny-studio-picker,
+  html:is([data-material="glass"],[data-material="glass2"]) .sunny-more.panel {
     max-height: calc(100dvh - var(--sunny-sheet-top,max(70px,env(safe-area-inset-top))) - var(--dock-inset) - 68px);
   }
 }
 @media (max-width:720px) and (min-height:380px) {
-  html[data-material="glass"] .appearance-pop.sunny-studio-picker {
+  html:is([data-material="glass"],[data-material="glass2"]) .appearance-pop.sunny-studio-picker {
     bottom: calc(var(--dock-inset) + 68px);
     max-height: calc(100dvh - max(70px,env(safe-area-inset-top)) - var(--dock-inset) - 68px);
   }
@@ -165,4 +181,10 @@ html:is([data-theme="dark"],[data-material="neon"]) :is(.sunny-dock-face,.sunny-
     -webkit-backdrop-filter:none; backdrop-filter:none; mask:none; color:inherit;
   }
   .sunny-dock-face[data-sunny-glass] svg[data-sunny-ink] > * { visibility:visible; }
+}
+
+/* The active item keeps the same tint as keyboard focus and hover. */
+.sunny-dock-face[data-sunny-glass="glass2"] button[data-glass-ready]:is([aria-current],[aria-expanded="true"]) {
+  border-radius:max(0px,calc(var(--sunny-dock-radius) - 5px));
+  background:var(--highlight,color-mix(in srgb,var(--accent) 11%,transparent))!important;
 }

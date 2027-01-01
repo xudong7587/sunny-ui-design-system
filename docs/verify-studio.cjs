@@ -1,4 +1,4 @@
-// Local browser checks against the Sunny UI 2.4 demo (default route).
+// Local browser checks against the Sunny UI Studio demo (default route).
 const path = require('node:path');
 const fs = require('node:fs');
 const assert = require('node:assert/strict');
@@ -19,13 +19,51 @@ function check(name, ok, actual) {
 async function paint(page) {
   await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(resolve)))));
 }
+// The upstream engine blits each WebGL view to a 2D canvas. Read actual output,
+// including the area inside the rounded rim, without creating another GL context.
 async function optics(page, selector) {
-  return page.locator(selector).evaluate(node => {
-    const style = getComputedStyle(node);
-    const lens = node.classList.contains('sunny-dock-face') ? getComputedStyle(node, '::before') : style;
-    return { filter:lens.backdropFilter, shadow:style.boxShadow, opacity:style.getPropertyValue('--sunny-glass-opacity'),
-      radius:style.borderTopLeftRadius, shine:getComputedStyle(node,'::after').opacity, alpha:style.opacity, mode:node.dataset.glassRenderer };
+  await page.locator(selector+'[data-glass-ready][data-glass-renderer="refracted"] > canvas[data-sunny-layer]').waitFor();
+  const lens = await page.locator(selector).evaluate(node => {
+    const style = getComputedStyle(node), css = key => style.getPropertyValue('--sunny-'+key).trim();
+    const layers = node.querySelectorAll(':scope > canvas[data-sunny-layer]');
+    const canvas = layers[0], surface = getComputedStyle(canvas);
+    const box = node.getBoundingClientRect(), bounds = canvas.getBoundingClientRect();
+    const covers = bounds.left <= box.left + 1 && bounds.top <= box.top + 1 &&
+      bounds.right >= box.right - 1 && bounds.bottom >= box.bottom - 1;
+    const sample = document.createElement('canvas');
+    sample.width = 96; sample.height = 48;
+    const ctx = sample.getContext('2d');
+    const sx = canvas.width/bounds.width, sy = canvas.height/bounds.height;
+    ctx.drawImage(canvas, (box.left-bounds.left)*sx, (box.top-bounds.top)*sy,
+      box.width*sx, box.height*sy, 0, 0, sample.width, sample.height);
+    const pixels = ctx.getImageData(0,0,sample.width,sample.height).data;
+    let painted = 0, sum = 0;
+    for (let i=0; i<pixels.length; i+=4) {
+      if (pixels[i+3]) painted++;
+      sum += pixels[i] + pixels[i+1] + pixels[i+2];
+    }
+    return { mode:node.dataset.glassRenderer, ready:node.hasAttribute('data-glass-ready'),
+      variant:node.dataset.sunnyGlass, layers:layers.length, covers, painted, sum,
+      cornerAlpha:pixels[3], centerAlpha:pixels[(24*sample.width+48)*4+3],
+      behind:surface.position==='absolute' && Number(surface.zIndex)<0 && surface.pointerEvents==='none'
+        && canvas.getAttribute('aria-hidden')==='true' && surface.visibility==='visible' && surface.opacity==='1',
+      filter:style.backdropFilter, shadow:css('dock-shadow'), opacity:css('glass-opacity'),
+      radius:style.borderTopLeftRadius, dockRadius:css('dock-radius'), shine:css('dock-shine'),
+      light:css('lens-light'), depth:css('lens-depth'), blur:css('lens-blur'), alpha:style.opacity,
+      outline:style.outlineStyle, border:style.borderTopWidth, cssShadow:style.boxShadow,
+      round:!CSS.supports('corner-shape','round') || style.cornerShape==='round' };
   });
+  check(selector+' one painted glass layer', lens.mode==='refracted' && lens.variant==='glass2' && lens.ready && lens.layers===1 &&
+    lens.covers && lens.behind && lens.painted>0 && lens.filter==='none' && lens.alpha==='1',lens);
+  return lens;
+}
+async function fallback(page,selector) {
+  await page.locator(selector+'[data-glass-renderer="solid"]').waitFor();
+  const result = await page.locator(selector).evaluate(host=>({
+    ready:host.hasAttribute('data-glass-ready'), layers:host.querySelectorAll(':scope > canvas[data-sunny-layer]').length,
+    filter:getComputedStyle(host).backdropFilter, shadow:getComputedStyle(host).boxShadow,
+  }));
+  check(selector+' high contrast fallback', !result.ready && !result.layers && result.filter==='none' && result.shadow==='none', result);
 }
 (async () => {
   fs.mkdirSync(out,{recursive:true});
@@ -50,7 +88,7 @@ async function optics(page, selector) {
     const tune = async () => { await btn('主按钮微调').click(); await slide(slides[0]).waitFor(); await paint(page); };
     const dimmed = '.sunny-main [data-under-glass]';
     const checkForeground = async (selector,width) => {
-      await page.locator(selector+'[data-glass-renderer="refracted"]').waitFor();
+      await optics(page,selector);
       await page.waitForFunction(css=>document.querySelector(css),dimmed);
       await paint(page);
       const bounds = await page.locator(selector).evaluate(panel=>{
@@ -73,18 +111,38 @@ async function optics(page, selector) {
     const escape = async () => { await page.keyboard.press('Escape'); await page.locator(picker).waitFor({state:'hidden'}); };
     await page.goto(base);
     await btn('外观').waitFor();
+    const material = name => page.getByRole('radio',{name,exact:true});
+    await show();
+    check('catalog keeps both glass materials', await page.getByRole('radio').count()===43 &&
+      await material('液态玻璃').count()===1 && await material('液态玻璃 2.0').count()===1);
+    await material('液态玻璃').click();
+    await paint(page);
+    check('original material keeps its own renderer and id',
+      await page.evaluate(()=>document.documentElement.dataset.material==='glass' &&
+        localStorage.getItem('sunny-ui-studio-material')==='glass') &&
+      await page.locator(picker+' > canvas[data-sunny-layer]').count()===0);
+    await material('液态玻璃 2.0').click();
+    await page.locator(card).waitFor();
+    await paint(page);
+    check('new glass has an independent id',
+      await page.locator(picker+' .pop-head small').innerText().then(t=>t.startsWith('液态玻璃 2.0 · ')) &&
+      await page.evaluate(()=>document.documentElement.dataset.material==='glass2' &&
+        localStorage.getItem('sunny-ui-studio-material')==='glass2'));
+    await escape();
+    await page.waitForFunction(css=>!document.querySelector(css),dimmed);
+    await optics(page,card);
+    await optics(page,'.sunny-studio-top');
+    await page.locator('.sunny-page-heading .sunny-action-primary[data-glass-ready]').waitFor();
+    await page.locator('.sunny-page-heading .studio-gallery-link[data-glass-ready]').waitFor();
+    check('gallery remains a single accessible link',
+      await page.getByRole('link',{name:'液态玻璃控件',exact:true}).getAttribute('href')==='?glass');
     await shot('desktop');
     const badges = await page.locator('.sunny-toolbar-badge').evaluateAll(nodes => nodes.map(n => {
       const s = getComputedStyle(n); return [s.height,s.minWidth,s.borderRadius,s.backgroundColor,s.boxShadow,s.fontSize,s.paddingInline];
     }));
     check('same toolbar badges',badges.length===2 && badges[0].join()===badges[1].join() && badges[0][0]==='16px' && badges[0][4].includes('1.5px'),badges);
     await show();
-    check('catalog remains complete',await page.getByRole('radio').count()===42);
-    await page.getByRole('radio',{name:'液态玻璃',exact:true}).click();
-    await page.locator(card).waitFor();
-    await paint(page);
-    check('material alias and stable id',await page.locator(picker+' .pop-head small').innerText().then(t=>t.startsWith('液态玻璃 · ')) &&
-      await page.evaluate(()=>document.documentElement.dataset.material==='glass' && localStorage.getItem('sunny-ui-studio-material')==='glass'));
+    await optics(page,picker);
     check('floating label has no stroke, glow or shadow',await page.locator(picker).evaluate(node =>
       [node,...node.querySelectorAll('label,output,strong,small,button,b,span')].every(el=>{
         const s = getComputedStyle(el);
@@ -107,13 +165,11 @@ async function optics(page, selector) {
           return ctx.getImageData(0,0,1,1).data[3]===0 && style.backgroundImage==='none' &&
             (el===node || style.backdropFilter==='none');
         });
-        const filter = getComputedStyle(node).backdropFilter;
-        const lens = document.getElementById(filter.match(/#([a-z0-9-]+)/)?.[1] || '');
-        return { transparent, filter, source:lens?.querySelector('feDisplacementMap')?.getAttribute('in'),
-          gaussian:!!lens?.querySelector('feGaussianBlur'), layers:layers.length };
+        return { transparent, layers:layers.length };
       });
-      check('zero picker optical tint and no inner blur', result.transparent && result.layers > 5 &&
-        result.source==='SourceGraphic' && !result.gaussian && !/(blur|contrast|brightness|saturate)\(/.test(result.filter), result);
+      const lens = await optics(page,picker);
+      check('zero picker optical tint and no inner blur', result.transparent && result.layers>5 &&
+        lens.opacity==='0%' && lens.blur==='0px' && lens.depth==='1', {result,lens});
     }
     await transparency();
     check('glass sliders keep the formatted reading', await slide('圆角').getAttribute("aria-valuetext") === '舒展' &&
@@ -124,26 +180,15 @@ async function optics(page, selector) {
     assert.deepEqual(await values(),defaults);
     await shot('desktop-tuner');
     check('tuning has the same entry and title',await page.getByRole('dialog',{name:'主按钮微调',exact:true}).count()===1);
-    for (const target of [card,face,picker]) {
-      const shape = await page.locator(target).evaluate(el=>{
-        const s=getComputedStyle(el), rim=getComputedStyle(el,'::after');
-        return { outer:s.cornerShape, rim:rim.cornerShape, hasCorners:CSS.supports('corner-shape','round'),
-          equal:s.borderTopLeftRadius===rim.borderTopLeftRadius, outline:s.outlineStyle, border:s.borderTopWidth,
-          mask:rim.maskImage!=='none', inset:s.boxShadow.includes('inset'), rimBorder:rim.borderTopWidth };
-      });
-      check(target+' one circular rim',(!shape.hasCorners || (shape.outer==='round' && shape.rim==='round')) && shape.equal &&
-        shape.outline==='none' && shape.border==='0px' && shape.rimBorder==='0px' && shape.mask && !shape.inset, shape);
-    }
     check('one inert desktop example', await page.locator('.sunny-dock-scenery '+face+'[inert]').count()===1);
     for (const target of [card,face,picker]) {
       const lens = await optics(page,target);
-      check(target+' zero diffusion with displacement', lens.mode==='refracted' && !lens.filter.includes('blur(') && lens.filter.includes('url(') && lens.alpha==='1' && lens.shine==='0.17', lens);
+      check(target+' one circular rim',lens.round && lens.radius===lens.dockRadius &&
+        lens.outline==='none' && lens.border==='0px' && !lens.cssShadow.includes('inset') &&
+        lens.cornerAlpha<lens.centerAlpha, lens);
+      check(target+' zero diffusion with displacement',lens.blur==='0px' && lens.depth==='1' &&
+        lens.light==='1' && lens.shine==='0.17' && lens.shadow && lens.shadow!=='none', lens);
     }
-    check('dock lens stays behind icons and follows the edge', await page.locator(face).evaluate(node=>{
-      const frame=getComputedStyle(node), surface=getComputedStyle(node,'::before');
-      return frame.backdropFilter==='none' && frame.borderTopLeftRadius===surface.borderTopLeftRadius &&
-        surface.backdropFilter.includes('url(') && surface.pointerEvents==='none';
-    }));
     const dynamic = page.getByRole('switch',{name:'图标随背景变色'});
     check('desktop ink starts off',await dynamic.getAttribute('aria-checked')==='false' && await page.locator('[data-sunny-ink]').count()===0);
     await dynamic.press('Space');
@@ -154,14 +199,32 @@ async function optics(page, selector) {
     await paint(page);
     check('preset keeps ink preference',await dynamic.getAttribute('aria-checked')==='true');
     const panel = await optics(page,card), dock = await optics(page,face);
-    check('shared frost, shine and shadow',panel.filter.includes('blur(4.62px)') && dock.filter.includes('blur(4.62px)') && panel.shine===dock.shine && panel.shadow===dock.shadow,panel);
-    check('independent radius and opacity',panel.opacity==='30%' && dock.opacity==='26%' && panel.radius==='22px' && dock.radius==='25px',[panel,dock]);
+    assert.deepEqual(await values(),['26','55','40','38','48','88']);
     const popup = await optics(page,picker);
-    check('picker shares card optics, radius and opacity',popup.radius===panel.radius && popup.opacity===panel.opacity && popup.shine===panel.shine && popup.shadow===panel.shadow && popup.filter.includes('blur(4.62px)'),popup);
+    for (const lens of [panel,dock,popup]) {
+      check('shared frost, depth, shine and shadow',lens.blur==='4.62px' && Number(lens.depth)===48/66 &&
+        Number(lens.light)===Math.sqrt(40/17) && lens.shine==='0.4' &&
+        lens.shadow===panel.shadow && lens.shadow.includes('0 5px 18px -3px'), lens);
+    }
+    check('independent radius and opacity',panel.opacity==='30%' && dock.opacity==='26%' && panel.radius==='22px' && dock.radius==='25px',[panel,dock]);
+    check('picker shares card optics, radius and opacity',popup.radius===panel.radius && popup.opacity===panel.opacity,popup);
     await set('边缘折射',0);
-    for(const target of [card,face]) check(target+' zero refraction',!(await optics(page,target)).filter.includes('url('));
+    const flat = await optics(page,face);
+    for (const lens of [flat,await optics(page,card),await optics(page,picker)]) {
+      check('zero refraction retains frost', lens.depth==='0' && lens.blur==='4.62px',lens);
+    }
+    check('zero refraction changes dock pixels',dock.sum!==flat.sum,[dock,flat]);
+    await set('高光',0);
+    const matte = await optics(page,face);
+    for (const lens of [matte,await optics(page,card),await optics(page,picker)]) {
+      check('zero light and refraction', lens.light==='0' && lens.shine==='0' && lens.depth==='0', lens);
+    }
+    check('zero light changes dock pixels',flat.sum!==matte.sum,[flat,matte]);
     await set('阴影',0);
-    check('no shadow at zero',(await optics(page,card)).shadow==='none' && (await optics(page,face)).shadow==='none');
+    for (const target of [card,face,picker]) {
+      const lens = await optics(page,target);
+      check(target+' no shadow at zero', lens.shadow==='none' && lens.cssShadow==='none', lens);
+    }
     await btn('恢复默认').click(); await paint(page);
     assert.deepEqual(await values(),defaults);
     check('dock reset disables ink and removes filters',await dynamic.getAttribute('aria-checked')==='false' &&
@@ -172,6 +235,15 @@ async function optics(page, selector) {
     check('Escape restores trigger focus',await btn('外观').evaluate(el=>el===document.activeElement));
     await page.reload(); await show();
     check('card restores on reload',await slide('卡片不透明度').inputValue()==='30' && await slide('圆角').inputValue()==='4', await page.evaluate(()=>({sliders:[...document.querySelectorAll('input[type=range]')].map(e=>e.value),storage:{...localStorage}})));
+    check('new settings use separate storage',await page.evaluate(()=>
+      localStorage.getItem('sunny-ui-studio-glass2-highlight')==='34' &&
+      localStorage.getItem('sunny-ui-studio-glass2-card-opacity')==='30' &&
+      localStorage.getItem('sunny-ui-studio-glass-highlight')===null &&
+      localStorage.getItem('sunny-ui-studio-card-opacity')===null));
+    await material('液态玻璃').click(); await paint(page);
+    check('original glass keeps initial card opacity',await slide('卡片不透明度').inputValue()==='0');
+    await material('液态玻璃 2.0').click(); await paint(page);
+    check('new glass restores its own card opacity',await slide('卡片不透明度').inputValue()==='30');
     await tune();
     assert.deepEqual(await values(),['11','15','34','31','66','100']);
     await btn('清透').click();
@@ -186,7 +258,7 @@ async function optics(page, selector) {
       await page.locator(face).waitFor();
       const pop = await page.locator(picker).boundingBox(), lens = await page.locator(face).boundingBox();
       check(width+' no overflow', await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth) && pop.x>=0 && pop.x+pop.width<=width && pop.y>=0 && pop.y+pop.height<=height,[pop,lens]);
-      check(width+' one lens', await page.locator(face).count()===1 && await page.locator('filter[id^=sunny-dock-lens-]').count()===1);
+      check(width+' one lens', await page.locator(face).count()===1 && (await optics(page,face)).layers===1);
       if(width<=960) check(width+' live dock visible', pop.y+pop.height < lens.y && lens.y+lens.height<=height,[pop,lens]);
       await checkForeground(picker,width);
       if(width===390 || width===320) await shot('tuner-'+width);
@@ -213,29 +285,38 @@ async function optics(page, selector) {
     await checkForeground(more,320);
     const menuLens=await optics(page,more);
     const sharedLens=await optics(page,card);
-    check('more uses user card opacity and optics',menuLens.opacity==='0%' && menuLens.radius===sharedLens.radius && menuLens.shine===sharedLens.shine && menuLens.shadow===sharedLens.shadow && !menuLens.filter.includes('blur('),menuLens);
+    check('more uses user card opacity and optics',menuLens.opacity==='0%' && menuLens.radius===sharedLens.radius &&
+      menuLens.shine===sharedLens.shine && menuLens.shadow===sharedLens.shadow && menuLens.blur==='0px' &&
+      menuLens.depth===sharedLens.depth && menuLens.light===sharedLens.light,menuLens);
     await shot('more-320');
     await page.locator(more).getByRole('button',{name:'待确认',exact:true}).click();
     await page.waitForFunction(css=>!document.querySelector(css),dimmed);
     check('more tracks selection',await btn('更多').getAttribute('aria-current')==='page');
     await btn('新建项目').click(); await page.locator('dialog[open]').waitFor();
+    await optics(page,'dialog[open]');
     await page.getByRole('textbox',{name:'项目名称',exact:true}).fill('本地示例');
     await btn('保存').click();
     check('editor committed draft',(await page.locator('.sunny-main [role=status]').innerText()).includes('本地示例'));
     await show();
     await page.getByRole('radio',{name:'雾面玻璃',exact:true}).click(); await paint(page);
-    check('frosted mode uses its own lens', await page.locator(picker).getAttribute('data-sunny-glass')==='frosted' && await page.locator('filter[id^=sunny-card-lens-]').count()===0);
-    await page.getByRole('radio',{name:'液态玻璃',exact:true}).click();
+    check('frosted mode uses its own lens', await page.locator(picker).getAttribute('data-sunny-glass')==='frosted' &&
+      await page.locator('filter[id^=sunny-card-lens-],.sunny-card-face,[data-sunny-layer]').count()===0);
+    await material('液态玻璃 2.0').click();
     await page.locator(card).waitFor(); await paint(page); await transparency();
     await page.emulateMedia({forcedColors:'active'}); await paint(page);
-    check('high contrast fallback',(await optics(page,face)).filter==='none' && (await optics(page,card)).filter==='none');
+    for (const target of [card,face,picker]) await fallback(page,target);
     await page.waitForFunction(css=>!document.querySelector(css),dimmed);
-    check('picker high contrast fallback',(await optics(page,picker)).filter==='none');
-    await page.emulateMedia({forcedColors:'none'}); await paint(page); await escape();
+    await page.emulateMedia({forcedColors:'none'}); await paint(page);
+    for (const target of [card,face,picker]) await optics(page,target);
+    await escape();
     await show(); await page.getByRole('radio',{name:'清晰默认',exact:true}).click(); await paint(page);
-    check('material exit releases all cards', await page.locator('.sunny-card-face,filter[id^=sunny-card-lens-]').count()===0);
+    check('material exit releases all cards', await page.locator(
+      '.sunny-card-face,.sunny-main canvas[data-sunny-layer],.sunny-studio-picker > canvas[data-sunny-layer]'
+    ).count()===0);
     await page.evaluate(()=>{ localStorage.removeItem('sunny-ui-studio-card-opacity'); localStorage.setItem('sunny-ui-studio-glass-opacity','37'); });
     await page.reload(); await show();
+    check('explicit clear survives reload',await page.locator('html').getAttribute('data-material')==='clear' &&
+      await page.getByRole('radio',{name:'清晰默认',exact:true}).getAttribute('aria-checked')==='true');
     check('legacy opacity carried forward', await slide('卡片不透明度').inputValue()==='37');
     await tune(); await btn('清透').click(); await page.reload(); await show();
     check('legacy opacity retained after dock write',await slide('卡片不透明度').inputValue()==='37');
@@ -244,6 +325,9 @@ async function optics(page, selector) {
     await set('卡片不透明度',40);
     await other.waitForFunction(()=>document.documentElement.style.getPropertyValue('--sunny-glass-user-opacity')==='40%');
     check('cross tab sync',await other.getByRole('slider',{name:'卡片不透明度'}).inputValue()==='40');
+    await material('液态玻璃 2.0').click(); await paint(page);
+    check('legacy changes leave new glass opacity intact',await slide('卡片不透明度').inputValue()==='0');
+    await optics(page,picker);
     check('no runtime errors',!errors.length,errors);
     console.log('PASS',checks.length,'Studio assertions including desktop, mobile, shared optics, storage and keyboard.');
   } finally {

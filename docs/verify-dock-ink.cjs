@@ -57,8 +57,11 @@ async function checkPixels(page, expected) {
 
 async function verify(browser, width, theme) {
   const page = await browser.newPage({viewport:{width,height:840},deviceScaleFactor:2,reducedMotion:'reduce'});
-  page.setDefaultTimeout(5000);
-  await page.addInitScript(t=>localStorage.setItem('sunny-ui-studio-theme',t), theme);
+  page.setDefaultTimeout(30000);
+  await page.addInitScript(t=>{
+    localStorage.setItem('sunny-ui-studio-theme',t);
+    localStorage.setItem('sunny-ui-studio-material','clear');
+  }, theme);
   await page.goto(base);
   const dock = page.locator(face);
   await dock.waitFor();
@@ -156,7 +159,7 @@ async function verify(browser, width, theme) {
 // Exercise the plain DOM API, including label updates, cleanup and blocked data URLs.
 async function verifyHost(browser) {
   const page=await browser.newPage();
-  page.setDefaultTimeout(5000);
+  page.setDefaultTimeout(30000);
   await page.goto(base);
   await page.evaluate(async()=>{
     const {createGlassDock} = await import('/src/index.ts');

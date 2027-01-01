@@ -1,9 +1,8 @@
-/** Sunny UI 2.3. Geometry comes from SunnyTV / compose-miuix-ui, Apache-2.0.
- * See liquid-glass-NOTICE.txt. Only the shape of the lens is sampled.
- */
+import { lensDisplacement, glassRenderer as classicRenderer } from "./classic-glass";
 import { watchGlassForeground } from "./glass-foreground";
 import { bindDockInk } from "./dock-ink";
-import { glassRenderer, lensDisplacement, type GlassOptions } from "./liquid-glass";
+export { glassFrostPx } from "./liquid-glass";
+import { bindLiquidGlass, glassFrostPx, glassRenderer, studioOptics, type GlassOptions } from "./liquid-glass";
 
 export const glassControls = [
   ["opacity", "底栏不透明度"], ["frost", "磨砂度"], ["highlight", "高光"],
@@ -35,50 +34,16 @@ export function readGlassSettings(read: (key: string) => string | null, initial:
   return normalizeGlassSettings(settings, initial);
 }
 
-export function glassFrostPx(frost: number) {
-  return Number((.04 * frost + .0008 * frost ** 2).toFixed(2));
-}
-
+// Studio 2.4 surface retained for existing materials.
 let count = 0;
-const properties = ["--sunny-glass-opacity","--sunny-glass-inner-radius","--sunny-dock-radius","--sunny-dock-bevel",
+const classicProperties = ["--sunny-glass-opacity","--sunny-glass-inner-radius","--sunny-dock-radius","--sunny-dock-bevel",
   "--sunny-dock-frost","--sunny-dock-shadow","--sunny-dock-shine","--sunny-dock-filter"] as const;
 
-/** One lens per complete toolbar. Return the original host to its owner on dispose. */
-export function createGlassDock(element: HTMLElement, initial: Partial<GlassSettings> = {},
-                                renderer: GlassOptions["renderer"] = "auto") {
-  const lens = createSurface(element, initial, renderer);
-  let releaseInk: (() => void) | undefined;
-  let enabled = false;
-  const access = matchMedia("(forced-colors: active), (prefers-reduced-transparency: reduce)");
-  function syncInk() {
-    if (enabled && glassRenderer() === "refracted") releaseInk ??= bindDockInk(element);
-    else { releaseInk?.(); releaseInk = undefined; }
-  }
-  access.addEventListener("change", syncInk);
-  return {
-    update: lens.update,
-    setDynamicInk(value: boolean) { enabled = value; syncInk(); },
-    dispose() {
-      access.removeEventListener("change", syncInk);
-      releaseInk?.(); releaseInk = undefined;
-      lens.dispose();
-    },
-  };
-}
-
-/** Card radius is absolute, independent from the dock radius preference. */
-export function createGlassCard(element: HTMLElement, initial: Partial<GlassSettings> = {}, radiusPx = 18,
-                                renderer: GlassOptions["renderer"] = "auto") {
-  const lens = createSurface(element, initial, renderer, radiusPx);
-  const releaseForeground = watchGlassForeground(element);
-  return { update: lens.update, dispose() { releaseForeground?.(); lens.dispose(); } };
-}
-
-function createSurface(element: HTMLElement, initial: Partial<GlassSettings>,
+function createClassicSurface(element: HTMLElement, initial: Partial<GlassSettings>,
                        renderer: GlassOptions["renderer"], cardRadius?: number) {
   const className = cardRadius == null ? "sunny-dock-face" : "sunny-card-face";
   const style = element.style;
-  const previous = properties.map(key => [key, style.getPropertyValue(key), style.getPropertyPriority(key)] as const);
+  const previous = classicProperties.map(key => [key, style.getPropertyValue(key), style.getPropertyPriority(key)] as const);
   const attributes = ["data-sunny-glass", "data-glass-renderer"].map(key => [key, element.getAttribute(key)] as const);
   const hadClass = element.classList.contains(className);
   element.classList.add(className);
@@ -118,7 +83,7 @@ function createSurface(element: HTMLElement, initial: Partial<GlassSettings>,
     style.setProperty("--sunny-dock-shine", String(highlight / 100));
     style.setProperty("--sunny-dock-shadow", shadow ? `0 5px 18px -3px rgb(12 31 60 / ${.0046 * shadow}), 0 1px 4px rgb(12 31 60 / ${.0023 * shadow})` : "none");
     style.setProperty("--sunny-glass-inner-radius", Math.max(0, radiusPx - 5) + "px");
-    const mode = glassRenderer(renderer);
+    const mode = classicRenderer(renderer);
     element.dataset.glassRenderer = mode;
     if (mode !== "refracted" || depth === 0 || width < 1 || height < 1) {
       style.removeProperty("--sunny-dock-filter");
@@ -181,6 +146,86 @@ function createSurface(element: HTMLElement, initial: Partial<GlassSettings>,
   };
 }
 
+const properties = ["--sunny-dock-radius","--sunny-dock-frost","--sunny-dock-shadow","--sunny-dock-shine"] as const;
+
+/** One lens per complete toolbar. Return the original host to its owner on dispose. */
+export function createGlassDock(element: HTMLElement, initial: Partial<GlassSettings> = {},
+                                renderer: GlassOptions["renderer"] = "auto") {
+  const lens = createSurface(element, initial, renderer);
+  let releaseInk: (() => void) | undefined;
+  let enabled = false;
+  const access = matchMedia("(forced-colors: active), (prefers-reduced-transparency: reduce)");
+  function syncInk() {
+    if (enabled && (element.dataset.sunnyGlass === "glass2" ? glassRenderer() : classicRenderer()) === "refracted") releaseInk ??= bindDockInk(element);
+    else { releaseInk?.(); releaseInk = undefined; }
+  }
+  access.addEventListener("change", syncInk);
+  return {
+    update: lens.update,
+    setDynamicInk(value: boolean) { enabled = value; syncInk(); },
+    dispose() {
+      access.removeEventListener("change", syncInk);
+      releaseInk?.(); releaseInk = undefined;
+      lens.dispose();
+    },
+  };
+}
+
+/** Card radius is absolute, independent from the dock radius preference. */
+export function createGlassCard(element: HTMLElement, initial: Partial<GlassSettings> = {}, radiusPx = 18,
+                                renderer: GlassOptions["renderer"] = "auto") {
+  const lens = createSurface(element, initial, renderer, radiusPx);
+  const releaseForeground = watchGlassForeground(element);
+  return { update: lens.update, dispose() { releaseForeground?.(); lens.dispose(); } };
+}
+
+function createSurface(element: HTMLElement, initial: Partial<GlassSettings>,
+                       renderer: GlassOptions["renderer"], cardRadius?: number) {
+  if (document.documentElement.dataset.material !== "glass2")
+    return createClassicSurface(element, initial, renderer, cardRadius);
+  const dock = cardRadius == null;
+  const className = dock ? "sunny-dock-face" : "sunny-card-face";
+  const hadClass = element.classList.contains(className);
+  const style = element.style;
+  const previous = properties.map(key=>[key,style.getPropertyValue(key),style.getPropertyPriority(key)] as const);
+  let settings = normalizeGlassSettings(initial);
+  element.classList.add(className);
+  function options(): GlassOptions {
+    const { opacity, frost, highlight, shadow, radius } = settings;
+    const pixels = cardRadius ?? Math.round(8+radius*.19);
+    style.setProperty("--sunny-dock-radius",pixels+"px");
+    style.setProperty("--sunny-dock-shine", String(highlight/100));
+    style.setProperty("--sunny-dock-frost",frost ? `blur(${glassFrostPx(frost)}px)` : "none");
+    style.setProperty("--sunny-dock-shadow",shadow ? `0 5px 18px -3px rgb(12 31 60 / ${.0046*shadow}), 0 1px 4px rgb(12 31 60 / ${.0023*shadow})` : "none");
+    return {
+      variant:"glass2", renderer, tint:opacity/100, blur:glassFrostPx(frost),
+      // Wide panels use the upstream GlassCard radial profile. Keep the
+      // shorter bezel on the dock so its ends still behave like a lens.
+      optics:{ ...studioOptics(settings),
+        ...(dock ? {bendMode:"bezel" as const,bendDepth:.38,dispersion:.45}
+          : {bendMode:"radial" as const,bendDepth:.7,bendCurve:12,dispersion:0,magnify:0,
+             saturation:1.5,bevel:.36,borderColor:"#ffffff",borderAlpha:Math.min(.4,highlight/68),borderWidth:.95}),
+        shadow:dock ? shadow/59 : 0, shadowFlush:true },
+    };
+  }
+  const lens=bindLiquidGlass(element,options());
+  return {
+    update(changes: Partial<GlassSettings>, pixels?:number) {
+      if (!dock && pixels != null && Number.isFinite(pixels)) cardRadius=Math.max(0,pixels);
+      settings=normalizeGlassSettings({...settings,...changes});
+      lens.update(options());
+    },
+    dispose() {
+      lens.dispose();
+      if (!hadClass) element.classList.remove(className);
+      for (const [key,value,priority] of previous) {
+        if (value) style.setProperty(key,value,priority);
+        else style.removeProperty(key);
+      }
+    },
+  };
+}
+
 /** One lifecycle per app. Only visible top-level liquid glass panels get optics. */
 export function installGlassCards(root: HTMLElement, initial: GlassSettings, radiusPx: number) {
   const selector = ".sunny-main .panel, .sunny-more.panel, [data-sunny-card]";
@@ -195,11 +240,19 @@ export function installGlassCards(root: HTMLElement, initial: GlassSettings, rad
       else if (!visible.has(el)) visible.set(el, createGlassCard(el, current, radius));
     }
   }, { rootMargin: "120px" });
+  let material = root.dataset.material;
   function scan() {
     pending = 0;
-    const found = new Set(root.dataset.material === "glass" ?
+    if (material !== root.dataset.material) {
+      material = root.dataset.material;
+      observer.disconnect();
+      for (const el of watched) release(el);
+      watched.clear();
+    }
+    const found = new Set((root.dataset.material === "glass" || root.dataset.material === "glass2") ?
       [...root.querySelectorAll<HTMLElement>(selector)].filter(el =>
-        !el.parentElement?.closest(selector + ", [data-sunny-glass]") &&
+        (el.matches("dialog,[popover]") || !el.parentElement?.closest(selector + ", [data-sunny-glass], [data-glass-host]")) &&
+        (!el.hasAttribute("data-glass-host") || visible.has(el)) &&
         (!el.hasAttribute("data-sunny-glass") || visible.has(el))) : []);
     for (const el of watched) if (!found.has(el)) {
       observer.unobserve(el); watched.delete(el); release(el);
@@ -209,7 +262,7 @@ export function installGlassCards(root: HTMLElement, initial: GlassSettings, rad
     }
   }
   const changes = new MutationObserver(() => {
-    if (!pending && (watched.size > 0 || root.dataset.material === "glass")) pending = requestAnimationFrame(scan);
+    if (!pending && (watched.size > 0 || (root.dataset.material === "glass" || root.dataset.material === "glass2"))) pending = requestAnimationFrame(scan);
   });
   changes.observe(root, { subtree:true, childList:true, attributes:true, attributeFilter:["data-material","data-sunny-card","class"] });
   scan();

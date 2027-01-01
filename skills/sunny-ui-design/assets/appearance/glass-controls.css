@@ -14,7 +14,7 @@
 .sui-lg[data-glass-host]:focus-visible { outline:2px solid var(--accent,#3291ff); outline-offset:2px; }
 .sui-lg.sunny-action-primary { background-color:var(--accent); color:var(--accent-ink); }
 /* The rendering canvas includes transparent space for the lens during a press. */
-html[data-material="glass"] .sunny-studio { overflow-x:clip; }
+html:is([data-material="glass"],[data-material="glass2"]) .sunny-studio { overflow-x:clip; }
 .sunny-studio button.sui-lg:enabled:active { transform:none; }
 .sunny-search-glass input::-webkit-search-cancel-button { appearance:none; }
 
@@ -67,3 +67,6 @@ html[data-material="glass"] .sunny-studio { overflow-x:clip; }
   .sui-lg[data-glass-host]:focus-visible, .sui-lg[data-glass-host]:focus-within { outline:2px solid Highlight; }
   .sui-lg:is([aria-selected=true],[aria-checked=true],[aria-pressed=true]) { outline:2px solid Highlight; }
 }
+
+/* Keep the focus ring on the glass field, not a second rectangle inside it. */
+.sunny-editor .sui-lg[data-glass-host]:has(input:focus-visible) input:focus-visible {outline:none}

@@ -50,13 +50,14 @@ function getPreferences() {
     theme: read("theme") === "dark" ? "dark" as const : "light" as const,
     material: valid(material === "default" ? "clear" : material === "blocks" ? "satin" : material, materials, studio ? "clear" : "soft"),
     color: valid(read("color") ?? read("accent"), accents, "blue"),
+    dynamicInk: read("glass-ink") === "true",
     corner, cornerLevel, dock, cardOpacity, glassOpacity: String(dock.opacity),
   };
 }
 type Preferences = ReturnType<typeof getPreferences>;
 function apply(state: Preferences) {
   if (typeof document === "undefined") return;
-  const { glassOpacity, dock, cardOpacity, cornerLevel, ...dimensions } = state;
+  const { glassOpacity, dock, cardOpacity, cornerLevel, dynamicInk, ...dimensions } = state;
   Object.assign(document.documentElement.dataset, dimensions);
   if (studio) {
     setRadius(cornerLevel);
@@ -83,7 +84,7 @@ export function configureAppearance(options: { storagePrefix?: string; initialGl
   if (typeof document !== "undefined") { disposeGlass?.(); disposeGlass = installLiquidGlass(); }
   if (typeof document !== "undefined") { disposeMaterials?.(); disposeMaterials = installMaterialRefinements(); }
 }
-function change<K extends Exclude<keyof Preferences, "dock" | "cornerLevel" | "cardOpacity">>(key: K, value: Preferences[K]) {
+function change<K extends Exclude<keyof Preferences, "dock" | "cornerLevel" | "cardOpacity" | "dynamicInk">>(key: K, value: Preferences[K]) {
   save(key === "glassOpacity" ? "glass-opacity" : key, value);
   if (typeof document !== "undefined") {
     if (key === "glassOpacity") document.documentElement.style.setProperty("--sunny-glass-user-opacity", `${value}%`);
@@ -117,6 +118,10 @@ export function useStudioAppearance() {
     cards?.update({ ...next, opacity:state.cardOpacity }, studioCorners[state.cornerLevel][1]);
     window.dispatchEvent(new CustomEvent(eventName, { detail: { patch: { dock: next, glassOpacity: String(next.opacity) } } }));
   }
+  function setDynamicInk(dynamicInk: boolean) {
+    save("glass-ink", String(dynamicInk));
+    window.dispatchEvent(new CustomEvent(eventName, { detail: { patch: { dynamicInk } } }));
+  }
   function setCardOpacity(value: number) {
     const cardOpacity = Number(opacityValue(String(value)));
     save("card-opacity", String(cardOpacity));
@@ -131,7 +136,7 @@ export function useStudioAppearance() {
     cards?.update({ ...dock, opacity:state.cardOpacity }, studioCorners[level][1]);
     window.dispatchEvent(new CustomEvent(eventName, { detail: { patch: { cornerLevel: level } } }));
   }
-  return { ...state, dock, setGlass, setCardOpacity, setCorner, change };
+  return { ...state, dock, setGlass, setDynamicInk, setCardOpacity, setCorner, change };
 }
 export function useAppearanceTheme() {
   const { theme } = usePreferences();

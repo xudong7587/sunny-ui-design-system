@@ -1,10 +1,10 @@
-// Local browser checks against the Sunny UI 2.3 demo (default route).
+// Local browser checks against the Sunny UI 2.4 demo (default route).
 const path = require('node:path');
 const fs = require('node:fs');
 const assert = require('node:assert/strict');
 const { chromium, launchOptions } = require('./local-browser.cjs');
 const base = process.env.SUNNY_UI_TEST_URL || 'http://127.0.0.1:5198/';
-const out = path.resolve(process.env.SUNNY_UI_TEST_OUT || '.local-tests/studio-2.3');
+const out = path.resolve(process.env.SUNNY_UI_TEST_OUT || '.local-tests/studio-2.4');
 const defaults = ['0','0','17','59','66','100'];
 const slides = ['底栏不透明度','磨砂度','高光','阴影','边缘折射','底栏圆角'];
 const more = '.sunny-more:popover-open';
@@ -34,7 +34,7 @@ async function optics(page, selector) {
     const context = await browser.newContext({ viewport:{width:1440,height:920}, reducedMotion:'reduce' });
     context.on('page', page => page.on('pageerror', e => errors.push(e.message)));
     const page = await context.newPage();
-    page.setDefaultTimeout(5000);
+    page.setDefaultTimeout(30000); // Allow the first WebGL shader compile in software-rendered Chromium.
     const btn = name => page.getByRole('button',{name,exact:true});
     const slide = name => page.getByRole('slider',{name,exact:true});
     const set = async (name,value) => {
@@ -99,7 +99,7 @@ async function optics(page, selector) {
         const canvas = document.createElement('canvas');
         canvas.width = canvas.height = 1;
         const ctx = canvas.getContext('2d');
-        const layers = [node, ...node.querySelectorAll('.pop-head,.sunny-studio-scroll,.pop-group,.mat-grid,.col-row,.seg,.sunny-slider,.sunny-glass-caption')];
+        const layers = [node, ...node.querySelectorAll('.pop-head,.sunny-studio-scroll,.pop-group,.mat-grid,.col-row,.seg,.sunny-slider,.sunny-range,.sunny-glass-switch,.sunny-glass-caption')];
         const transparent = layers.every(el => {
           const style = getComputedStyle(el);
           ctx.clearRect(0,0,1,1);
@@ -116,6 +116,8 @@ async function optics(page, selector) {
         result.source==='SourceGraphic' && !result.gaussian && !/(blur|contrast|brightness|saturate)\(/.test(result.filter), result);
     }
     await transparency();
+    check('glass sliders keep the formatted reading', await slide('圆角').getAttribute("aria-valuetext") === '舒展' &&
+      await slide('卡片不透明度').getAttribute("aria-valuetext") === '0%');
     await set('卡片不透明度',30);
     await set('圆角',4);
     await tune();
@@ -142,11 +144,15 @@ async function optics(page, selector) {
       return frame.backdropFilter==='none' && frame.borderTopLeftRadius===surface.borderTopLeftRadius &&
         surface.backdropFilter.includes('url(') && surface.pointerEvents==='none';
     }));
+    const dynamic = page.getByRole('switch',{name:'图标随背景变色'});
+    check('desktop ink starts off',await dynamic.getAttribute('aria-checked')==='false' && await page.locator('[data-sunny-ink]').count()===0);
+    await dynamic.press('Space');
     await page.waitForFunction(selector=>document.querySelector(selector)?.querySelectorAll('[data-sunny-ink]').length===8, face);
     check('desktop sample and selected label use live ink', await page.locator(face).evaluate(node=>
-      [...node.querySelectorAll('button > svg, [aria-current] > span')].every(e=>getComputedStyle(e).backdropFilter.includes('invert('))));
+      [...node.querySelectorAll('button > svg, [aria-current] > span')].every(e=>getComputedStyle(e).backdropFilter.includes('sunny-ink-'))));
     await btn('柔雾').click();
     await paint(page);
+    check('preset keeps ink preference',await dynamic.getAttribute('aria-checked')==='true');
     const panel = await optics(page,card), dock = await optics(page,face);
     check('shared frost, shine and shadow',panel.filter.includes('blur(4.62px)') && dock.filter.includes('blur(4.62px)') && panel.shine===dock.shine && panel.shadow===dock.shadow,panel);
     check('independent radius and opacity',panel.opacity==='30%' && dock.opacity==='26%' && panel.radius==='22px' && dock.radius==='25px',[panel,dock]);
@@ -158,6 +164,8 @@ async function optics(page, selector) {
     check('no shadow at zero',(await optics(page,card)).shadow==='none' && (await optics(page,face)).shadow==='none');
     await btn('恢复默认').click(); await paint(page);
     assert.deepEqual(await values(),defaults);
+    check('dock reset disables ink and removes filters',await dynamic.getAttribute('aria-checked')==='false' &&
+      await page.locator('[data-sunny-ink], filter[id^="sunny-ink-"]').count()===0);
     check('dock reset respects card',(await optics(page,card)).opacity==='30%');
     await btn('轻盈').click();
     await escape();
@@ -211,7 +219,7 @@ async function optics(page, selector) {
     await page.waitForFunction(css=>!document.querySelector(css),dimmed);
     check('more tracks selection',await btn('更多').getAttribute('aria-current')==='page');
     await btn('新建项目').click(); await page.locator('dialog[open]').waitFor();
-    await page.getByLabel('项目名称').fill('本地示例');
+    await page.getByRole('textbox',{name:'项目名称',exact:true}).fill('本地示例');
     await btn('保存').click();
     check('editor committed draft',(await page.locator('.sunny-main [role=status]').innerText()).includes('本地示例'));
     await show();

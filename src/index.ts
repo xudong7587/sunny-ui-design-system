@@ -4,3 +4,5 @@ export { configureStudio, studioCorners, useStudioAppearance, GlassOpacityContro
 import "../skills/sunny-ui-design/assets/appearance/appearance.css";
 export { LiquidGlass, useLiquidGlass, enhanceLiquidGlass, installLiquidGlass, glassRenderer, type LiquidGlassProps, type GlassOptions, type GlassVariant, type GlassRenderer } from "../skills/sunny-ui-design/assets/appearance/LiquidGlass";
 export { installMaterialRefinements, refinedMaterialIds, isRefinedMaterial, materialRefinementNotes, createMaterialFaceSvg, type RefinedMaterial, type MaterialFaceOptions } from "../skills/sunny-ui-design/assets/appearance/material-refinements";
+export * from "../skills/sunny-ui-design/assets/appearance/GlassControls";
+export { useStudioGlassControls, StudioSlider, StudioButton, StudioSearch } from "../skills/sunny-ui-design/assets/appearance/StudioControls";

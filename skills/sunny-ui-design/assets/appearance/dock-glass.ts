@@ -35,6 +35,10 @@ export function readGlassSettings(read: (key: string) => string | null, initial:
   return normalizeGlassSettings(settings, initial);
 }
 
+export function glassFrostPx(frost: number) {
+  return Number((.04 * frost + .0008 * frost ** 2).toFixed(2));
+}
+
 let count = 0;
 const properties = ["--sunny-glass-opacity","--sunny-glass-inner-radius","--sunny-dock-radius","--sunny-dock-bevel",
   "--sunny-dock-frost","--sunny-dock-shadow","--sunny-dock-shine","--sunny-dock-filter"] as const;
@@ -43,8 +47,23 @@ const properties = ["--sunny-glass-opacity","--sunny-glass-inner-radius","--sunn
 export function createGlassDock(element: HTMLElement, initial: Partial<GlassSettings> = {},
                                 renderer: GlassOptions["renderer"] = "auto") {
   const lens = createSurface(element, initial, renderer);
-  const releaseInk = bindDockInk(element);
-  return { update: lens.update, dispose() { releaseInk(); lens.dispose(); } };
+  let releaseInk: (() => void) | undefined;
+  let enabled = false;
+  const access = matchMedia("(forced-colors: active), (prefers-reduced-transparency: reduce)");
+  function syncInk() {
+    if (enabled && glassRenderer() === "refracted") releaseInk ??= bindDockInk(element);
+    else { releaseInk?.(); releaseInk = undefined; }
+  }
+  access.addEventListener("change", syncInk);
+  return {
+    update: lens.update,
+    setDynamicInk(value: boolean) { enabled = value; syncInk(); },
+    dispose() {
+      access.removeEventListener("change", syncInk);
+      releaseInk?.(); releaseInk = undefined;
+      lens.dispose();
+    },
+  };
 }
 
 /** Card radius is absolute, independent from the dock radius preference. */
@@ -94,7 +113,7 @@ function createSurface(element: HTMLElement, initial: Partial<GlassSettings>,
     style.setProperty("--sunny-glass-opacity", opacity + "%");
     style.setProperty("--sunny-dock-radius", radiusPx + "px");
     style.setProperty("--sunny-dock-bevel", Math.min(radiusPx, 3 + depth * .11) + "px");
-    const diffusion = frost ? `blur(${(.04 * frost + .0008 * frost ** 2).toFixed(2)}px)` : "";
+    const diffusion = frost ? `blur(${glassFrostPx(frost)}px)` : "";
     style.setProperty("--sunny-dock-frost", diffusion || "none");
     style.setProperty("--sunny-dock-shine", String(highlight / 100));
     style.setProperty("--sunny-dock-shadow", shadow ? `0 5px 18px -3px rgb(12 31 60 / ${.0046 * shadow}), 0 1px 4px rgb(12 31 60 / ${.0023 * shadow})` : "none");

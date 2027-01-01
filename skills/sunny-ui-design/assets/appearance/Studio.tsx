@@ -1,3 +1,4 @@
+import { InkSwitch, StudioSlider, useControlStyle } from "./StudioControls";
 import {
   useEffect, useLayoutEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode,
 } from "react";
@@ -35,8 +36,8 @@ function useCompact() {
   return compact;
 }
 
-export function GlassDock({ children, settings, sample = false }: {
-  children: ReactNode; settings: GlassSettings; sample?: boolean;
+export function GlassDock({ children, settings, dynamicInk = false, sample = false }: {
+  children: ReactNode; settings: GlassSettings; dynamicInk?: boolean; sample?: boolean;
 }) {
   const node = useRef<HTMLDivElement>(null);
   const controller = useRef<ReturnType<typeof createGlassDock> | null>(null);
@@ -46,21 +47,11 @@ export function GlassDock({ children, settings, sample = false }: {
     controller.current = lens;
     return () => { lens.dispose(); controller.current = null; };
   }, []);
+  useEffect(() => { controller.current?.setDynamicInk(dynamicInk); }, [dynamicInk]);
   useEffect(() => { controller.current?.update(settings); }, [settings]);
   return <div ref={node} className="sunny-dock-face sunny-glass-toolbar" inert={sample}
     role={sample ? undefined : "navigation"} aria-label={sample ? undefined : "移动导航"} aria-hidden={sample || undefined}>
     {children}
-  </div>;
-}
-
-function Slider({ label, max = 100, value, text = value + "%", onChange }: {
-  label: string; max?: number; value: number; text?: string; onChange: (value: number) => void;
-}) {
-  const id = useId();
-  return <div className="sunny-slider">
-    <div><label htmlFor={id}>{label}</label><output htmlFor={id}>{text}</output></div>
-    <input id={id} type="range" min={0} max={max} step={1} value={value} aria-valuetext={text}
-      style={{"--fill": 100 * value / max + "%"} as CSSProperties} onChange={e => onChange(e.currentTarget.valueAsNumber)} />
   </div>;
 }
 
@@ -82,7 +73,9 @@ function arrowSelection(event: KeyboardEvent<HTMLDivElement>) {
 const presetLabels: Record<GlassPreset,string> = { clear: "清透", light: "轻盈", mist: "柔雾" };
 
 export function StudioAppearancePicker({ sample }: { sample?: ReactNode }) {
-  const { theme, cornerLevel, material, color, dock, change, setCorner, setGlass, cardOpacity, setCardOpacity } = useStudioAppearance();
+  const appearance = useStudioAppearance();
+  const controls = useControlStyle(appearance);
+  const { theme, cornerLevel, material, color, dock, dynamicInk, setDynamicInk, change, setCorner, setGlass, cardOpacity, setCardOpacity } = appearance;
   const compact = useCompact();
   const id = useId();
   const trigger = useRef<HTMLButtonElement>(null);
@@ -147,21 +140,22 @@ export function StudioAppearancePicker({ sample }: { sample?: ReactNode }) {
       </header>
       <div className="sunny-studio-scroll sunny-scroll-area" ref={scroll}>
         {tuning ? <>
-          {sample && !compact && <div className="sunny-dock-scenery"><GlassDock sample settings={dock}>{sample}</GlassDock></div>}
+          {sample && !compact && <div className="sunny-dock-scenery"><GlassDock sample settings={dock} dynamicInk={dynamicInk}>{sample}</GlassDock></div>}
           <div className="seg" role="group" aria-label="玻璃预设">
             {(Object.keys(glassPresets) as GlassPreset[]).map(key => <button key={key} type="button"
               aria-pressed={glassControls.every(([k]) => glassPresets[key][k] === dock[k])}
               onClick={() => setGlass(glassPresets[key])}>{presetLabels[key]}</button>)}
           </div>
-          {glassControls.map(([key,label]) => <Slider key={key} label={label} value={dock[key]} onChange={v => setGlass({ [key]: v })}/>)}
-          <div className="sunny-glass-caption"><small>磨砂、高光、阴影与折射同步到液态玻璃卡片。</small>
-            <button type="button" onClick={() => setGlass(glassPresets.clear)}>恢复默认</button></div>
+          <InkSwitch controls={controls} checked={dynamicInk} onChange={setDynamicInk}/>
+          {glassControls.map(([key,label]) => <StudioSlider controls={controls} key={key} label={label} value={dock[key]} onChange={v => setGlass({ [key]: v })}/>)}
+          <div className="sunny-glass-caption"><small>磨砂、高光、阴影与折射同步到玻璃卡片和控件。</small>
+            <button type="button" onClick={() => { setGlass(glassPresets.clear); setDynamicInk(false); }}>恢复默认</button></div>
         </> : <>
           <div className="pop-group"><span>明暗</span><div className="seg" role="group" aria-label="明暗">
             {(["light","dark"] as const).map(mode => <button type="button" key={mode} aria-pressed={theme === mode}
               onClick={() => change("theme", mode)}>{mode === "light" ? "浅色" : "深色"}</button>)}
           </div></div>
-          <Slider label="圆角" max={5} text={studioCorners[cornerLevel][0]} value={cornerLevel} onChange={setCorner}/>
+          <StudioSlider controls={controls} label="圆角" max={5} text={studioCorners[cornerLevel][0]} value={cornerLevel} onChange={setCorner}/>
           <div className="sunny-corner-ticks" aria-hidden="true">{studioCorners.map(([label]) => <span key={label}>{label}</span>)}</div>
           <div className="pop-group"><span>质感</span><div className="mat-grid" role="radiogroup" aria-label="质感" onKeyDown={arrowSelection}>
             {studioMaterials.map(item => <button type="button" className="mat-opt" role="radio" aria-checked={material === item.id}
@@ -182,7 +176,7 @@ export function StudioAppearancePicker({ sample }: { sample?: ReactNode }) {
               })}</div>
             </div>)}
           </div>
-          <Slider label="卡片不透明度" value={cardOpacity} onChange={setCardOpacity}/>
+          <StudioSlider controls={controls} label="卡片不透明度" value={cardOpacity} onChange={setCardOpacity}/>
           <div className="sunny-glass-caption"><small>{material === "glass" ? "仅调整卡片，底栏单独保存" : "仅用于液态玻璃卡片，切换后生效"}</small>
             <button type="button" onClick={() => setCardOpacity(0)}>恢复 0%</button></div>
         </>}
@@ -200,7 +194,7 @@ function NavButton({item, active, onClick}: {item:StudioItem; active:boolean; on
 export function StudioShell({ brand, items, active, onSelect, tools, children, footer }: Selection & {
   brand: ReactNode; tools?: ReactNode; children: ReactNode; footer?: ReactNode;
 }) {
-  const { dock } = useStudioAppearance();
+  const { dock, dynamicInk } = useStudioAppearance();
   const compact = useCompact();
   const more = useRef<HTMLDivElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
@@ -230,7 +224,7 @@ export function StudioShell({ brand, items, active, onSelect, tools, children, f
     <main className="sunny-main">{children}</main>
     {footer && <footer className="sunny-footer">{footer}</footer>}
     {compact && <>
-      <GlassDock settings={dock}>{contents()}</GlassDock>
+      <GlassDock settings={dock} dynamicInk={dynamicInk}>{contents()}</GlassDock>
       {hasMore && <div className="sunny-more panel sunny-scroll-area" popover="auto" ref={more} id={id}
         onToggle={event => {
           const open = event.newState === "open";

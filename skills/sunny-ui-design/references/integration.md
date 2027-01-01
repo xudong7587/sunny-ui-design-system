@@ -1,6 +1,6 @@
-# Sunny UI 2.3 接入说明
+# Sunny UI 2.4 接入说明
 
-新项目先阅读 [Studio 页面与交互](studio.md)。完整复制 `assets/appearance/`（含纹理、许可证与 NOTICE），在客户端挂载前调用一次 `configureStudio`，设置项目专属前缀。示例使用 React 19、React DOM、TypeScript 和 `@phosphor-icons/react`，要求支持原生 popover、dialog 的现代浏览器。老项目沿用自己的存储前缀和路由，SSR 放到客户端入口。
+新项目先阅读 [Studio 页面与交互](studio.md)。完整复制 `assets/appearance/`（含纹理、许可证与 NOTICE），在客户端挂载前调用一次 `configureStudio`，设置项目专属前缀。源码使用 React 与 React DOM 19、TypeScript、`@phosphor-icons/react`，还需要 `@ui-sdk/core@0.1.0-beta.13` 和 `@ui-sdk/react@0.1.0-beta.13`，要求支持原生 popover、dialog 的现代浏览器。老项目沿用自己的存储前缀和路由，SSR 放到客户端入口。
 
 ```tsx
 import { useState } from "react";
@@ -22,7 +22,7 @@ export function App() {
 }
 ```
 
-使用 2.3 构建包时，组件和配置函数统一从 `@xudong7587/sunny-ui-design-system` 导入，样式改为同包 `/styles.css`。不要同时引入源目录和构建样式。仓库的 `demo/StudioDemo.tsx` 包含可运行的编辑、预览、筛选、状态和数字角标示例，数据仅保存在本次演示内。
+使用 2.4 构建包时，组件和配置函数统一从 `@xudong7587/sunny-ui-design-system` 导入，样式改为同包 `/styles.css`。不要同时引入源目录和构建样式。仓库的 `demo/StudioDemo.tsx` 包含可运行的编辑、预览、筛选、状态和数字角标示例，数据仅保存在本次演示内。
 
 | 用途 | 接入点 |
 | --- | --- |
@@ -30,10 +30,43 @@ export function App() {
 | 页面标题 | `StudioPageHeader` 接收 `title`、可选的 `description` 和 `actions`。操作空间不足会换行 |
 | 结果区 | `StudioCollection` 接收 `title`、`count`、`tools`、`empty` 和 `view`（grid 或 list）。直接传入项目子元素，在同一表面处理筛选和空结果。用 `--sunny-item-min` 调整网格最小列宽 |
 | 分区 | `StudioSections` 接受同一 `items/active/onSelect` 契约，子元素为当前内容。主导航及分区分别保持可返回的真实页面状态 |
-| 控件 | `StudioBadge count={n}` 放入工具栏按钮；`StudioMetrics items` 每项含 `label/value/icon`，可选 `detail/progress/onClick`，progress 为 0–100 |
+| 常用操作 | `StudioButton`、`StudioSearch`、`StudioSlider` 自动跟随材质切换，使用下方接入示例 |
+| 数字与指标 | `StudioBadge count={n}` 放入工具栏按钮；`StudioMetrics items` 每项含 `label/value/icon`，可选 `detail/progress/onClick`，progress 为 0–100 |
 | 编辑器 | 条件挂载 `StudioEditor`，`title/preview/actions/onClose` 由宿主传入，子元素是参数区。草稿、保存、关闭和错误恢复归宿主 |
-| 单独外观 | `StudioAppearancePicker` 已内置主题切换。独立集成时传入 `sample` 作为桌面样例中的按钮组，移动底栏用 `GlassDock settings={dock}`。详见[外观卡片](appearance-card.md) |
+| 单独外观 | `StudioAppearancePicker` 已内置主题切换。独立集成时传入 `sample` 作为桌面样例中的按钮组，从 `useStudioAppearance()` 读取 `dock` 和 `dynamicInk`，移动底栏用 `<GlassDock settings={dock} dynamicInk={dynamicInk}>`。详见[外观卡片](appearance-card.md) |
 | 玻璃 | [底栏与卡片](liquid-glass.md) 统一参数和清理接口，提供非 React 接入示例。现成应用可在顶层阅读面加 `data-sunny-card`，避免内部重复镜片 |
+
+## 液态玻璃控件
+
+[控件索引和示例](glass-controls.md) 覆盖 22 类交互。整站导入 `/styles.css` 已包含局部样式。单独使用 `/glass-controls` 时导入 `/glass-controls.css`。使用包的应用自行提供 React 与 React DOM 19 以及 `@phosphor-icons/react`。旧版 React 宿主可在升级之前继续使用 2.3，纯 DOM 玻璃入口保持原有依赖。
+
+在已调用 `configureStudio` 的应用中，普通工作区和液态玻璃共用下面这组控件。将 `names` 接到数据源，传入真实的 `onCreate` 操作。宿主拥有搜索词和缩放比例，切换材质时无需迁移这些值。
+
+```tsx
+import { useState } from "react";
+import {
+  StudioButton, StudioSearch, StudioSlider, useStudioGlassControls,
+} from "@xudong7587/sunny-ui-design-system";
+import "@xudong7587/sunny-ui-design-system/styles.css";
+
+export function ProjectList({ names, onCreate }: { names: string[]; onCreate: () => void }) {
+  const [query, setQuery] = useState("");
+  const [scale, setScale] = useState(100);
+  const controls = useStudioGlassControls();
+  const results = names.filter(name => name.includes(query.trim()));
+  return <>
+    <div className="sunny-actions">
+      <StudioSearch label="搜索项目" placeholder="搜索项目" value={query} onChange={setQuery}/>
+      <StudioButton primary onClick={onCreate}>新建项目</StudioButton>
+    </div>
+    <StudioSlider controls={controls} label="文字大小" min={80} max={160}
+      value={scale} onChange={setScale}/>
+    <ul style={{ fontSize: scale + "%" }}>
+      {results.map(name => <li key={name}>{name}</li>)}
+    </ul>
+  </>;
+}
+```
 
 ## 兼容既有宿主
 
@@ -44,7 +77,7 @@ export function App() {
 
 ## 文件与职责
 
-完整复制 `assets/appearance/`：`preview.css` 是基础原稿样式，`presets.ts` 是生成的预设；`appearance.css` 按顺序导入基础、玻璃和六材质扩展，并适配原生 popover 位置；`AppearancePicker.tsx` 负责 React 行为。安装 react、react-dom 和 @phosphor-icons/react。不要只复制两个生成文件而遗漏扩展。
+完整复制 `assets/appearance/`：`preview.css` 是基础原稿样式，`presets.ts` 是生成的预设；`appearance.css` 按顺序导入基础、玻璃和六材质扩展，并适配原生 popover 位置；`AppearancePicker.tsx` 负责 React 行为。按本页开头安装匹配版本的 React、图标库与 UI SDK。不要只复制两个生成文件而遗漏扩展。
 
 ```tsx
 import { AppearancePicker, configureAppearance, useAppearanceTheme } from "./appearance/AppearancePicker";

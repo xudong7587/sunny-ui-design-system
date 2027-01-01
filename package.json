@@ -1,11 +1,14 @@
 {
   "name": "@xudong7587/sunny-ui-design-system",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "private": true,
   "type": "module",
   "license": "GPL-3.0-only",
   "scripts": {
     "textures:materials": "node docs/generate-material-textures.cjs",
+    "test:glass": "node docs/verify-glass-controls.cjs",
+    "test:gallery": "node docs/verify-glass-gallery.cjs",
+    "demo:offline": "node docs/build-offline.mjs",
     "dev": "node node_modules/vite/bin/vite.js --host 127.0.0.1",
     "build": "node node_modules/typescript/bin/tsc -p tsconfig.lib.json && node node_modules/vite/bin/vite.js build --mode library && node node_modules/vite/bin/vite.js build --mode demo",
     "typecheck": "node node_modules/typescript/bin/tsc --noEmit",
@@ -17,6 +20,11 @@
       "import": "./dist/sunny-ui.js"
     },
     "./styles.css": "./dist/appearance.css",
+    "./glass-controls": {
+      "types": "./dist-types/skills/sunny-ui-design/assets/appearance/GlassControls.d.ts",
+      "import": "./dist/glass-controls.js"
+    },
+    "./glass-controls.css": "./skills/sunny-ui-design/assets/appearance/glass-controls.css",
     "./liquid-glass.css": "./skills/sunny-ui-design/assets/appearance/liquid-glass.css",
     "./liquid-glass": {
       "types": "./dist-types/skills/sunny-ui-design/assets/appearance/liquid-glass.d.ts",
@@ -29,18 +37,22 @@
     "skills"
   ],
   "peerDependencies": {
-    "react": ">=18",
+    "react": ">=19",
+    "react-dom": ">=19",
     "@phosphor-icons/react": "^2.1.10"
   },
   "dependencies": {
-    "@phosphor-icons/react": "2.1.10",
-    "react": "19.2.7",
-    "react-dom": "19.2.7"
+    "@ui-sdk/core": "0.1.0-beta.13",
+    "@ui-sdk/react": "0.1.0-beta.13"
   },
   "devDependencies": {
+    "@phosphor-icons/react": "2.1.10",
     "@types/react": "19.2.17",
     "@types/react-dom": "19.2.3",
     "@vitejs/plugin-react": "5.2.0",
+    "react": "19.2.7",
+    "react-dom": "19.2.7",
+    "tailwindcss": "4.3.3",
     "typescript": "5.9.3",
     "vite": "7.3.6"
   },

@@ -1,0 +1,69 @@
+@import "./glass-ui/utilities.css";
+
+/* Local form defaults. Keep global button, input, label and SVG styling untouched. */
+:where(.sui-lg) { box-sizing:border-box; margin:0; padding:0; border:0 solid; }
+:where(button,input,textarea,select).sui-lg {
+  font-family:inherit; font-feature-settings:inherit; letter-spacing:inherit;
+}
+:where(button.sui-lg,input.sui-lg,textarea.sui-lg,select.sui-lg) {
+  font:inherit; color:inherit; background:transparent; appearance:none;
+}
+:where(.sui-lg) :where(svg) { display:block; }
+.sui-lg[hidden]:not([hidden="until-found"]) { display:none; }
+.sui-lg[data-glass-host]:has(input:focus-visible),
+.sui-lg[data-glass-host]:focus-visible { outline:2px solid var(--accent,#3291ff); outline-offset:2px; }
+.sui-lg.sunny-action-primary { background-color:var(--accent); color:var(--accent-ink); }
+/* The rendering canvas includes transparent space for the lens during a press. */
+html[data-material="glass"] .sunny-studio { overflow-x:clip; }
+.sunny-studio button.sui-lg:enabled:active { transform:none; }
+.sunny-search-glass input::-webkit-search-cancel-button { appearance:none; }
+
+.sunny-range, .sunny-glass-switch { min-width:0; }
+.sunny-range output { font-variant-numeric:tabular-nums; color:var(--text-2); }
+.sunny-studio-picker .sunny-range { padding-top:12px; }
+.sunny-studio-picker .sunny-range > div { gap:2px; }
+.sunny-studio-picker .sunny-range label, .sunny-glass-switch label span:first-child {
+  font-weight:560; font-size:13px; color:var(--text);
+}
+.sunny-glass-switch > div { width:100%; justify-content:space-between; gap:16px; }
+.sunny-glass-switch { padding-top:15px; padding-right:4px; }
+.sunny-glass-switch label span + span { font-size:11px; margin-top:3px; color:var(--text-2); line-height:1.5; }
+.sunny-range canvas, .sunny-glass-switch canvas { max-width:none; }
+@media (max-height:680px) {
+  .sunny-studio-picker .sunny-range { padding-top:6px; }
+}
+@media (max-width:960px) {
+  .sunny-page-heading .sunny-action-primary, .sunny-editor > footer .sui-lg[data-glass-host] { min-height:44px; }
+}
+
+.sunny-search {
+  display:flex; align-items:center; gap:7px; height:38px; padding-inline:12px; margin-inline-end:6px;
+  border:1px solid var(--rule); border-radius:var(--curve); color:var(--text-2); min-width:0;
+}
+.sunny-search:focus-within { outline:2px solid var(--accent); outline-offset:1px; }
+.sunny-search input {
+  color:var(--text); font:inherit; font-size:13px; border:0; background:transparent;
+  outline:0; width:clamp(128px,18cqi,230px); padding:0; min-width:0;
+}
+.sunny-search input::placeholder { color:var(--muted); }
+
+.sui-lg.sunny-search-glass { width:clamp(195px,24cqi,320px); }
+.sunny-actions .sui-lg[role=toolbar] button[aria-pressed] { padding:0; border-radius:99px; }
+@media (max-width:960px) {
+  .sunny-search { height:44px; }
+  .sunny-search input { font-size:16px; }
+}
+@container sunny-collection (max-width:510px) {
+  .sunny-search, .sunny-collection .sunny-search-glass { flex:1; min-width:0; margin:0 auto 0 0; }
+  .sunny-search input { flex:1; }
+  .sunny-search input::placeholder, .sunny-search-glass input::placeholder { font-size:13px; }
+}
+
+@media (forced-colors:active), (prefers-reduced-transparency:reduce) {
+  .sui-lg[data-glass-host][data-glass-ready], .sui-lg[data-glass-host], .sui-lg[data-glass-popup] {
+    background:Canvas!important; color:CanvasText!important; backdrop-filter:none!important;
+    outline:1px solid CanvasText;
+  }
+  .sui-lg[data-glass-host]:focus-visible, .sui-lg[data-glass-host]:focus-within { outline:2px solid Highlight; }
+  .sui-lg:is([aria-selected=true],[aria-checked=true],[aria-pressed=true]) { outline:2px solid Highlight; }
+}

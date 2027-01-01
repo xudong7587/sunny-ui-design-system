@@ -388,3 +388,25 @@ button.sunny-metric { cursor:pointer; outline-offset:-3px; }
 html[data-material=clear] .sunny-studio .sunny-main :is(.sunny-collection,.sunny-metrics) {
   box-shadow:0 1px 2px rgb(30 49 75 / .075), 0 6px 22px rgb(30 49 75 / .045);
 }
+
+.sunny-studio-picker .sunny-ink-switch {
+  display:flex; align-items:center; justify-content:space-between; gap:14px;
+  cursor:pointer; width:100%; padding:8px 0 0; border:0; background:none; text-align:left; color:var(--text);
+}
+.sunny-ink-switch strong { font-size:13px; font-weight:560; }
+.sunny-ink-switch small { display:block; margin-top:3px; font-size:11px; line-height:1.5; color:var(--text-2); }
+.sunny-ink-switch i {
+  flex:none; box-sizing:border-box; padding:3px; width:36px; height:21px; border-radius:20px;
+  background:color-mix(in srgb,var(--text-2) 54%,transparent);
+}
+.sunny-ink-switch i::before { content:""; display:block; width:15px; height:15px; border-radius:50%; background:white; }
+.sunny-ink-switch[aria-checked="true"] i { background:var(--accent); }
+.sunny-ink-switch[aria-checked="true"] i::before { transform:translateX(15px); }
+@media (prefers-reduced-motion:no-preference) {
+  .sunny-ink-switch i::before { transition:transform .16s var(--ease); }
+}
+@media (forced-colors:active) {
+  .sunny-ink-switch i { forced-color-adjust:none; background:ButtonText; }
+  .sunny-ink-switch[aria-checked="true"] i { background:Highlight; }
+  .sunny-ink-switch i::before { background:Canvas; }
+}

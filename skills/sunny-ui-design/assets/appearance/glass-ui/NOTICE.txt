@@ -1,0 +1,16 @@
+Liquid Glass UI v4.0 Beta for React
+Copyright (c) 2026 Bilal Abdullah Gürşen. MIT, see LICENSE.txt.
+https://github.com/bilalgursen/liquid-glass
+https://liquidglass.onemorethink.dev/docs
+Registry https://liquidglass.onemorethink.dev/r/liquid-glass.json
+Downloaded 2027-01-01. Registry SHA-256
+6fb94058b91ecd85fe7495afd4c0e1b5405c4912dc066a1eb5e2c355ef9de49b
+
+All 42 files are derived from this registry. Sunny UI adds local class markers,
+passes optics and blur through GlassButton, gives RangeSlider formatted values
+and a minimum keyboard step, labels Switch and avoids shadowed types in Dialog.
+Reproducible import in docs/import-glass-controls.mjs. Engine and shader constants
+are retained. utilities.css generated with Tailwind CSS 4.3.3 (Tailwind-LICENSE.txt).
+Embedded MIT notices remain in glass-surface.tsx, glass-tab-bar-motion.ts,
+glass-wave-model.ts and glass-wave-renderer.ts. UI SDK dependencies
+@ui-sdk/core and @ui-sdk/react 0.1.0-beta.13 are external (Apache-2.0).

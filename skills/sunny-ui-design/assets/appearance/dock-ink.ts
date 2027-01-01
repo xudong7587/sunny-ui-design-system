@@ -1,3 +1,5 @@
+import { installInkFilters } from "./ink-filters";
+
 /** Encode only the shape of each icon or label. The page behind it stays in the compositor. */
 type Glyph = SVGSVGElement | HTMLSpanElement;
 
@@ -34,6 +36,7 @@ function maskSource(glyph: Glyph) {
 }
 
 export function bindDockInk(node: HTMLElement) {
+  const releaseFilters = installInkFilters(node);
   const masks = new Map<Glyph, string>();
   function release(glyph: Glyph) {
     masks.delete(glyph);
@@ -66,6 +69,7 @@ export function bindDockInk(node: HTMLElement) {
   sync();
   return () => {
     observer.disconnect();
+    releaseFilters();
     for (const glyph of masks.keys()) release(glyph);
   };
 }

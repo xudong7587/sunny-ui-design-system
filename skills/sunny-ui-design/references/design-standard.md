@@ -1,8 +1,10 @@
-# Sunny UI 2.3 设计规范
+# Sunny UI 2.4 设计规范
 
 默认使用 [Studio 页面与交互](studio.md)，对应 `StudioShell`、`StudioSections`、`StudioMetrics`、`StudioEditor` 和 `StudioAppearancePicker`。旧版布局只供既有项目兼容。
 
 2.2 根据用户选定范围更新 `marble/metal/linen/duotone/clear/mesh`，六项以独立 `material-refinements.css/ts` 为当前依据，详见[六材质扩展](material-refinements.md)。原稿生成文件保留，未选十项继续原有规则。
+
+2.4 的 [玻璃控件](glass-controls.md) 覆盖常用操作、滑块、搜索、选择、弹层和过渡。宿主使用 `glass` 时优先接入，其他材质保留对应控件。调节面板与业务控件读取同一份玻璃设置。
 
 2.1 玻璃扩展继续用于 `glass/frosted/aurora` 的指定导航、弹层及显式 `LiquidGlass` 组件。内外圆角保持同心，前景清晰，弹窗外侧不压暗；底栏与 液态玻璃卡片由 [2.3 光学实现](liquid-glass.md) 优先控制，初始和恢复默认使用「清透」。
 

@@ -1,10 +1,11 @@
 import { createRoot } from "react-dom/client";
-import { useRef, useState } from "react";
+import { lazy, Suspense, useRef, useState } from "react";
 import { StudioDemo } from "./StudioDemo";
 import { configureStudio, AppearancePicker, useAppearanceTheme, configureAppearance, materials, accents, corners } from "../src";
 import "./demo.css";
 import { GlassShowcase } from "./GlassShowcase";
-const classic = new URLSearchParams(location.search).has("classic");
+const params = new URLSearchParams(location.search);
+const classic = params.has("classic");
 if (classic) configureAppearance({ storagePrefix: "sunny-ui-demo", initialGlass: "light" });
 else configureStudio({ storagePrefix: "sunny-ui-studio" });
 function Demo() {
@@ -27,4 +28,8 @@ function Demo() {
    <dialog className="task-dialog" ref={dialog} aria-labelledby="confirm-title"><header className="td-head"><div className="grow"><span>本地示例</span><h2 id="confirm-title">确认操作</h2></div><button className="pop-close" aria-label="关闭确认" onClick={() => dialog.current?.close()}>×</button></header><div className="td-body"><p>此操作仅更新演示提示。</p></div><footer className="td-foot"><button className="btn ghost" onClick={() => dialog.current?.close()}>取消</button><button className="btn primary" onClick={() => {setNotice("已完成本地示例确认。");dialog.current?.close();}}>确认</button></footer></dialog>
  </div>;
 }
-createRoot(document.getElementById("root")!).render(classic ? <Demo /> : <StudioDemo />);
+const gallery = params.has("glass") || (location.protocol === "file:" && !params.has("studio"));
+const GlassGallery = lazy(() => import("./GlassGallery"));
+createRoot(document.getElementById("root")!).render(classic ? <Demo/> : gallery
+  ? <Suspense fallback={<p role="status">正在打开明信片工作室…</p>}><GlassGallery/></Suspense>
+  : <StudioDemo/>);

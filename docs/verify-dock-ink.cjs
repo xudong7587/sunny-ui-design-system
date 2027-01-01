@@ -20,7 +20,7 @@ async function checkPixels(page, expected) {
     return [...node.querySelectorAll(':scope > button')].flatMap((button,index)=>
       [...button.querySelectorAll(':scope > :is(svg,span)')].filter(e=>e.getClientRects().length).map(e=>{
         const {x,y,width,height} = e.getBoundingClientRect();
-        return {index,x:x-surface.x,y:y-surface.y,width,height,part:e.localName};
+        return {index,active:button.hasAttribute("aria-current"),x:x-surface.x,y:y-surface.y,width,height,part:e.localName};
       }));
   });
   assert.equal(boxes.length,5);
@@ -45,7 +45,11 @@ async function checkPixels(page, expected) {
       const a=luminance(p.a), b=luminance(p.b);
       return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);
     }));
-    assert(expected[box.index]==='B' ? Math.max(...rgb)<15 : Math.min(...rgb)>240,name+' '+rgb);
+    const dark = expected[box.index]==='B';
+    if (box.active) {
+      assert(dark ? Math.max(...rgb)<115 : Math.min(...rgb)>175,name+' '+rgb);
+      assert(rgb[2]-rgb[0]>12,name+' missing blue accent '+rgb);
+    } else assert(dark ? Math.max(...rgb)<15 : Math.min(...rgb)>240,name+' '+rgb);
     assert(ratio>=4.5,name+' contrast '+ratio);
     return +ratio.toFixed(2);
   });
@@ -57,6 +61,17 @@ async function verify(browser, width, theme) {
   await page.addInitScript(t=>localStorage.setItem('sunny-ui-studio-theme',t), theme);
   await page.goto(base);
   const dock = page.locator(face);
+  await dock.waitFor();
+  const ink = page.getByRole('switch',{name:'图标随背景变色'});
+  const count = () => dock.locator('[data-sunny-ink]').count();
+  assert.equal(await count(),0);
+  await page.getByRole('button',{name:'外观',exact:true}).click();
+  await page.getByRole('button',{name:'主按钮微调'}).click();
+  assert.equal(await ink.getAttribute('aria-checked'),'false');
+  await ink.press('Space');
+  assert.equal(await ink.getAttribute('aria-checked'),'true');
+  await page.keyboard.press('Escape');
+  await page.reload();
   await dock.waitFor();
   if(theme==='dark') {
     await dock.getByRole('button',{name:'更多'}).click();
@@ -102,14 +117,38 @@ async function verify(browser, width, theme) {
   await paint(page);
   samples.push(...await checkPixels(page,'WBBB'));
   assert.equal(await page.locator('html').getAttribute('data-theme'),theme);
+  // A vertical edge crosses each icon. Inspect the entire filtered rectangle
+  // before clipping to the SVG, so a single split stroke cannot hide in a median.
+  for (const reverse of [false,true]) {
+    await dock.evaluate((node,reverse)=>{
+      for(const [i,btn] of [...node.children].entries()) {
+        const r=btn.querySelector('svg').getBoundingClientRect();
+        const tile=document.createElement('div');
+        const a=(i%2===0)!==reverse?'#dedede':'#343434', b=a==='#dedede'?'#343434':'#dedede';
+        tile.style.cssText='position:fixed;z-index:43;top:'+(r.top-9)+'px;left:'+(r.left-9)+'px;width:40px;height:40px;pointer-events:none;background:linear-gradient(90deg,'+a+' 23px,'+b+' 23px)';
+        node.before(tile);
+      }
+    },reverse);
+    await paint(page);
+    const icons = dock.locator('button > svg');
+    for (let i=0;i<4;i++) {
+      const sample=PNG.sync.read(await icons.nth(i).screenshot({style:face+' svg[data-sunny-ink]{mask:none!important}'}));
+      const values=new Set();
+      for(let y=3;y<sample.height-3;y++) for(let x=3;x<sample.width-3;x++) values.add(sample.data[(y*sample.width+x)*4]);
+      assert.equal(values.size,1,'split icon '+i+' '+[...values]);
+      const red=[...values][0];
+      assert((i%2===0)!==reverse ? red<110 : red>170,'majority '+i+' '+red);
+    }
+  }
   await page.emulateMedia({forcedColors:'active'});
   await page.locator(face+'[data-glass-renderer="solid"]').waitFor();
-  const forced = await dock.locator('[data-sunny-ink]').evaluateAll(nodes=>nodes.map(node=>{
-    const s = getComputedStyle(node);
-    return {glyph:node.localName,filter:s.backdropFilter,mask:s.maskImage.slice(0,8),color:s.color,
-      renderer:node.closest('[data-glass-renderer]')?.dataset.glassRenderer};
-  }));
-  assert(forced.length===8 && forced.every(ink=>ink.filter==='none' && ink.mask==='none' && ink.color!=='rgba(0, 0, 0, 0)'),JSON.stringify(forced));
+  assert.equal(await count(),0);
+  assert(await dock.locator('button > :is(svg,span)').evaluateAll(nodes=>nodes.length===8 && nodes.every(node=>{
+    const s=getComputedStyle(node);
+    return s.backdropFilter==='none' && s.maskImage==='none' && s.color!=='rgba(0, 0, 0, 0)';
+  })));
+  await page.emulateMedia({forcedColors:'none'});
+  await page.waitForFunction(selector=>document.querySelector(selector)?.querySelectorAll('[data-sunny-ink]').length===8,face);
   await page.close();
   console.log('PASS',width,theme,'minimum contrast',Math.min(...samples),'over',samples.length,'rendered symbols');
 }
@@ -125,7 +164,7 @@ async function verifyHost(browser) {
     node.id='plain-dock';
     node.innerHTML='<button aria-current="page"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/></svg><span>Demo</span></button>';
     document.body.append(node);
-    window.mountDock = ()=>{ window.plainDock=createGlassDock(node,{},'blur'); };
+    window.mountDock = ()=>{ window.plainDock=createGlassDock(node,{},'blur'); window.plainDock.setDynamicInk(true); };
     window.mountDock();
   });
   await page.waitForFunction(()=>document.querySelectorAll('#plain-dock [data-sunny-ink]').length===2);

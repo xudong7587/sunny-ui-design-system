@@ -1,8 +1,10 @@
 import { useState } from "react";
-import { List, MagnifyingGlass, Bell, BookmarkSimple, CheckCircle, Clock, Folders, FolderSimple,
+import { List, Bell, BookmarkSimple, CheckCircle, Clock, Folders, FolderSimple,
   GridFour, Hourglass, ListChecks, SquaresFour, PenNib, Plus, Stack, Star, Sun } from "@phosphor-icons/react";
 import { Print } from "./Print";
 import { StudioPageHeader, StudioCollection, StudioBadge, StudioEditor, StudioMetrics, StudioSections, StudioShell } from "../src";
+import { StudioButton, StudioSearch, useStudioGlassControls, GlassButtonGroup, GlassButtonGroupItem,
+  GlassButtonGroupSeparator, GlassInput, GlassTabs, RangeSlider, Checkbox } from "../src";
 import "./studio-demo.css";
 
 const pages = [
@@ -26,6 +28,7 @@ const examples = [
 type Project = typeof examples[number];
 
 export function StudioDemo() {
+  const controls = useStudioGlassControls();
   const [current,setPage] = useState("workspace");
   const [section,setSection] = useState("all");
   const [projects,setProjects] = useState(examples);
@@ -60,9 +63,9 @@ export function StudioDemo() {
     items={pages} active={current} onSelect={choose} tools={<>
       <button aria-label="待确认项目" onClick={() => choose("reviews")}><ListChecks size={21}/><StudioBadge count={projects.filter(p=>p.status==="active").length}/></button>
       <button aria-label="已完成项目" onClick={() => choose("notes")}><Bell size={21}/><StudioBadge count={projects.filter(p=>p.status==="done").length}/></button>
-    </>} footer={<>Sunny UI 2.3 · 本地交互示例<a href="?classic">经典组件</a></>}>
+    </>} footer={<>Sunny UI 2.4 · 本地交互示例<a href="?glass">液态玻璃控件</a><a href="?classic">经典组件</a></>}>
     <StudioPageHeader title={pages.find(p=>p.id===current)?.label} actions={
-      <button type="button" className="btn primary" onClick={() => setDraft({ title:"", type:"风景", id:projects.length, status:"active", favorite:false, hue:0 })}><Plus size={16}/>新建项目</button>
+      <StudioButton primary icon={<Plus size={16}/>} onClick={() => setDraft({ title:"", type:"风景", id:projects.length, status:"active", favorite:false, hue:0 })}>新建项目</StudioButton>
     }/>
     <StudioMetrics compact items={[
       {label:"项目",value:matches.length,icon:<FolderSimple/>,onClick:()=>setSection("all")},
@@ -75,12 +78,17 @@ export function StudioDemo() {
       <StudioCollection title={section !== "all" ? sections.find(s=>s.id===section)?.label :
         ({workspace:"全部项目", library:"按分类浏览", favorites:"我的收藏", reviews:"等待确认", notes:"已完成的项目"} as Record<string,string>)[current]} count={shown.length} view={view}
         tools={<>
-          <label className="studio-demo-search"><MagnifyingGlass size={17}/><input type="search" value={query}
-            onChange={e=>setQuery(e.target.value)} aria-label="搜索项目" placeholder="搜索项目或分类"/></label>
-          <button type="button" aria-label="网格视图" aria-pressed={view==="grid"} onClick={()=>setView("grid")}><SquaresFour size={20}/></button>
-          <button type="button" aria-label="列表视图" aria-pressed={view==="list"} onClick={()=>setView("list")}><List size={20}/></button>
+          <StudioSearch label="搜索项目" placeholder="搜索项目或分类" value={query} onChange={setQuery}/>
+          {controls.enabled ? <GlassButtonGroup aria-label="项目视图" className="studio-view">
+            <GlassButtonGroupItem aria-label="网格视图" aria-pressed={view==="grid"} onClick={()=>setView("grid")}><SquaresFour/></GlassButtonGroupItem>
+            <GlassButtonGroupSeparator/>
+            <GlassButtonGroupItem aria-label="列表视图" aria-pressed={view==="list"} onClick={()=>setView("list")}><List/></GlassButtonGroupItem>
+          </GlassButtonGroup> : <>
+            <button type="button" aria-label="网格视图" aria-pressed={view==="grid"} onClick={()=>setView("grid")}><SquaresFour size={20}/></button>
+            <button type="button" aria-label="列表视图" aria-pressed={view==="list"} onClick={()=>setView("list")}><List size={20}/></button>
+          </>}
         </>}
-        empty={<>{query ? "没有匹配的项目" : "此分区暂无项目"}<button className="btn ghost" onClick={()=>choose("workspace")}>查看全部</button></>}>
+        empty={<>{query ? "没有匹配的项目" : "此分区暂无项目"}<StudioButton onClick={()=>choose("workspace")}>查看全部</StudioButton></>}>
         {shown.map(p => <article className="studio-demo-entry" key={p.id}>
           <button type="button" aria-label={"编辑"+p.title} onClick={() => setDraft(p)}>
             <Print {...p}/>
@@ -94,13 +102,25 @@ export function StudioDemo() {
       </StudioCollection>
     </StudioSections>
     {draft && <StudioEditor title={draft.id===projects.length ? "新建项目" : "编辑项目"} onClose={dismiss}
-      preview={<Print {...draft}/>} actions={<><button className="btn ghost" onClick={dismiss}>取消</button>
-        <button className="btn primary" disabled={!draft.title.trim()} onClick={save}><PenNib size={17}/>保存</button></>}>
+      preview={<Print {...draft}/>} actions={<><StudioButton onClick={dismiss}>取消</StudioButton>
+        <StudioButton primary icon={<PenNib size={17}/>} disabled={!draft.title.trim()} onClick={save}>保存</StudioButton></>}>
+      {controls.enabled ? <div className="studio-glass-fields">
+        <div><label htmlFor="studio-project-title">项目名称</label>
+          <GlassInput {...controls.field} id="studio-project-title" className="studio-title" maxLength={16}
+            value={draft.title} clearLabel="清空项目名称" onValueChange={title=>setDraft({...draft,title})}/></div>
+        <RangeSlider {...controls.slider} label="色相" max={360} value={draft.hue} valueText={draft.hue+"°"}
+          onChange={hue=>setDraft({...draft,hue})}/>
+        <GlassTabs aria-label="项目状态" options={[{value:"active",label:"进行中"},{value:"done",label:"已完成"}]}
+          value={draft.status} onValueChange={status=>setDraft({...draft,status})}/>
+        <Checkbox label="收藏项目" checked={draft.favorite} color={controls.color}
+          onChange={favorite=>setDraft({...draft,favorite})}/>
+      </div> : <>
       <label className="field">项目名称<input className="input" maxLength={16} value={draft.title} onChange={e=>setDraft({...draft,title:e.target.value})}/></label>
       <label className="field">色相<input type="range" min={0} max={360} value={draft.hue} onChange={e=>setDraft({...draft,hue:e.target.valueAsNumber})}/></label>
       <label className="field">项目状态<select className="input" value={draft.status} onChange={e=>setDraft({...draft,status:e.target.value})}>
         <option value="active">进行中</option><option value="done">已完成</option></select></label>
       <label><input type="checkbox" checked={draft.favorite} onChange={e=>setDraft({...draft,favorite:e.target.checked})}/> 收藏项目</label>
+      </>}
     </StudioEditor>}
   </StudioShell>;
 }

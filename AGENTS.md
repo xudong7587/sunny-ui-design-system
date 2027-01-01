@@ -1,6 +1,8 @@
-# Sunny UI 2.3 项目指引
+# Sunny UI 2.4 项目指引
 
 先读 `skills/sunny-ui-design/SKILL.md`。新项目使用 [Studio](skills/sunny-ui-design/references/studio.md)。`configureStudio` 初始化六档圆角、单层外观和 [液态玻璃](skills/sunny-ui-design/references/liquid-glass.md)。底栏默认清透 0/0/17/59/66/100，液态玻璃卡片与底栏共享磨砂、高光、阴影和边缘折射，使用独立不透明度与圆角。保留旧偏好。
+
+新项目的按钮、搜索和滑块优先用 `StudioButton`、`StudioSearch`、`StudioSlider`，以便随材质自动切换。其他交互查 [22 类控件索引](skills/sunny-ui-design/references/glass-controls.md)。用 `useStudioGlassControls()` 读取当前设置，保持业务状态由宿主控制。修改控件后在构建完成时运行 `node docs/verify-glass-exports.mjs`，并对本地预览运行 `pnpm test:glass` 与 `pnpm test:gallery`。
 
 兼容入口 `configureAppearance` 与 `AppearancePicker` 保留三档圆角。`?classic` 通过显式指定轻盈预设复现历史测试基线。新增独立扩展，不要手改原稿生成文件。
 

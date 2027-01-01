@@ -1,6 +1,6 @@
 # Studio 液态玻璃
 
-请先读 [2.3 六项参数、卡片独立设置和接入代码](../skills/sunny-ui-design/references/liquid-glass.md)。下方为原有显式玻璃组件的兼容说明。
+按钮、滑块、搜索栏及其余交互见 [2.4 玻璃控件](../skills/sunny-ui-design/references/glass-controls.md)。请先读 [2.4 六项参数、图标随背景变色、卡片独立设置和接入代码](../skills/sunny-ui-design/references/liquid-glass.md)。下方为原有显式玻璃组件的兼容说明。
 
 2.1 复用 SunnyTV 的圆角距离、法线与 circleMap 折射算法，将几何信息写进 SVG 位移纹理，再对元素背后的真实网页内容做柔化和折射。没有采集页面截图、读取业务内容或逐帧复制 DOM。浏览器滚动和背景变化不需要重新生成纹理。
 

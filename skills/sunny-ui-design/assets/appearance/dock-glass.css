@@ -112,14 +112,17 @@ html:is([data-theme="dark"],[data-material="neon"]) :is(.sunny-dock-face,.sunny-
     backdrop-filter: var(--sunny-dock-filter, var(--sunny-dock-frost));
   }
   .sunny-dock-face:is([data-glass-renderer="refracted"],[data-glass-renderer="blur"]) [data-sunny-ink] {
-    /* Average only the glyph area. The threshold is near sRGB 117. */
-    --sunny-ink-filter: blur(3px) grayscale(1) brightness(1.09) contrast(1000) invert(1);
-    -webkit-backdrop-filter: var(--sunny-ink-filter);
-    backdrop-filter: var(--sunny-ink-filter);
+    --ink-filter: var(--sunny-ink-icon);
+    -webkit-backdrop-filter: var(--ink-filter);
+    backdrop-filter: var(--ink-filter);
     mask: var(--sunny-dock-glyph) center / contain no-repeat;
     color: transparent;
     pointer-events: none;
   }
+  .sunny-dock-face:is([data-glass-renderer="refracted"],[data-glass-renderer="blur"]) button:is([aria-current],[aria-expanded="true"],:focus-visible) svg[data-sunny-ink] {
+    --ink-filter: var(--sunny-ink-active);
+  }
+  .sunny-dock-face:is([data-glass-renderer="refracted"],[data-glass-renderer="blur"]) span[data-sunny-ink] { --ink-filter: var(--sunny-ink-label); }
   .sunny-dock-face:is([data-glass-renderer="refracted"],[data-glass-renderer="blur"]) svg[data-sunny-ink] > * { visibility:hidden; }
   .sunny-dock-face span[data-sunny-ink] { line-height: 18px; }
 }

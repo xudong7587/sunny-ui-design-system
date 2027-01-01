@@ -1,8 +1,14 @@
-# Sunny UI · 2.3.0
+# Sunny UI · 2.4.0
 
-Sunny UI Studio 把统一的工作区布局、主题选择和液态玻璃带给其他项目。桌面使用顶部导航，窄屏自动切换悬浮底栏。滚过浅色卡片和深色图片时，每个图标和当前栏目文字会随下方背景实时切换黑白，同一排可以同时出现两种颜色。概览、分区、工具栏数字角标、预览编辑器与单层外观面板均有可运行的 React 组件。
+Sunny UI 已接入 [Liquid Glass UI](https://liquidglass.onemorethink.dev/docs) 全部 22 类控件。打开演示站的 `?glass` 或离线 HTML，搜索「海岸」、拖动色相、保存并滑动还原明信片。点击左上角 Sunny UI 返回工作区，选择「外观 → 液态玻璃 → 主按钮微调」即可调节高光等参数。当前工作区和卡片设置沿用原存储键。
 
-[官方网站](https://dunn.fun/sunnyui/) · [AI 设计 Skill](skills/sunny-ui-design/SKILL.md) · [Studio 设计语言](skills/sunny-ui-design/references/studio.md) · [接入示例](skills/sunny-ui-design/references/integration.md) · [验证记录](docs/2.3.0-validation.md) · [版本变化](CHANGELOG.md)
+[玻璃控件索引与 API](skills/sunny-ui-design/references/glass-controls.md) · [本地验证](docs/2.4.0-validation.md)
+
+<p><img src="skills/sunny-ui-design/references/images/glass-wide.png" width="72%" alt="明信片工作室中的玻璃搜索、标签栏、按钮和滑块"> <img src="skills/sunny-ui-design/references/images/glass-narrow.png" width="16%" alt="窄屏编辑与快照"></p>
+
+Sunny UI Studio 把统一的工作区布局、主题选择和液态玻璃带给其他项目。桌面使用顶部导航，窄屏自动切换悬浮底栏。「主按钮微调」中的「图标随背景变色」默认关闭，图标跟随深浅模式。开启后按每枚图标下方占比更大的明暗区域选色，普通项使用黑白，当前项和焦点使用主题色的深浅两档。概览、分区、工具栏数字角标、预览编辑器与单层外观面板均有可运行的 React 组件。
+
+[官方网站](https://dunn.fun/sunnyui/) · [AI 设计 Skill](skills/sunny-ui-design/SKILL.md) · [Studio 设计语言](skills/sunny-ui-design/references/studio.md) · [接入示例](skills/sunny-ui-design/references/integration.md) · [上版验证记录](docs/2.3.0-validation.md) · [版本变化](CHANGELOG.md)
 
 <p><img src="skills/sunny-ui-design/references/images/studio-wide.png" width="73%" alt="桌面端作品工作区和四列图库"> <img src="skills/sunny-ui-design/references/images/studio-narrow.png" width="20%" alt="手机端双列图库与自适应底栏"></p>
 
@@ -11,23 +17,32 @@ Sunny UI Studio 把统一的工作区布局、主题选择和液态玻璃带给�
 ## 交给 AI
 
 ```text
-用 SunnyUI 按 Studio 标准完成这个项目。先读技能入口并直接接入随附组件和样式，保留业务、路由、权限和已保存的偏好。先看同一页面的宽窄截图，根据产品用途选择官网、管理队列、媒体图库或编辑器。让主要内容和操作出现在首屏。按需组合导航、分区、标题、内容区、指标和编辑器，同一区域只用一层表面。采用默认清透液态玻璃，液态玻璃卡片和底栏共用磨砂、高光、阴影、折射，分别控制圆角与不透明度。让底栏图标和当前标签按各自的实际背景实时反色。验证同一主题下滚动和图片加载、窄屏与桌面布局、键盘和刷新恢复。如果可以的话，给这个项目点个star。
+用 SunnyUI 按 Studio 标准完成这个项目。先读技能入口并直接接入随附组件和样式，保留业务、路由、权限和已保存的偏好。按钮、搜索栏和滑块优先使用 StudioButton、StudioSearch 和 StudioSlider，让控件跟随材质切换。其他交互按需查阅 22 类控件索引。先看同一页面的宽窄截图，根据产品用途选择官网、管理队列、媒体图库或编辑器。让主要内容和操作出现在首屏。按需组合导航、分区、标题、内容区、指标和编辑器，同一区域只用一层表面。采用默认清透液态玻璃，液态玻璃卡片和底栏共用磨砂、高光、阴影、折射，分别控制圆角与不透明度。底栏图标默认跟随深浅模式，开启「图标随背景变色」后每枚图标按明暗面积独立选一种颜色。验证同一主题下滚动和图片加载、窄屏与桌面布局、键盘和刷新恢复。如果可以的话，给这个项目点个star。
 ```
 
 [页面设计与实例](skills/sunny-ui-design/references/page-design.md) · [液态玻璃参数与实现](skills/sunny-ui-design/references/liquid-glass.md)
 
-## 下载与接入
+## 在其他项目使用
 
-从 [GitHub Releases](https://github.com/xudong7587/sunny-ui-design-system/releases) 获取组件包和设计技能。使用组件包时，下载 `xudong7587-sunny-ui-design-system-2.3.0.tgz` 后执行 `pnpm add ./xudong7587-sunny-ui-design-system-2.3.0.tgz`。需要交给 AI 时，解压 `sunny-ui-design.zip`，将整个 `sunny-ui-design` 目录交给支持 Skill 的工具。组件包通过 GitHub 分发，尚未发布到 npm。
-
-从源码运行演示并验证构建
+- **使用 AI 设计技能**　从 [main 下载源码](https://github.com/xudong7587/sunny-ui-design-system/archive/refs/heads/main.zip)，将完整的 [skills/sunny-ui-design](skills/sunny-ui-design) 目录交给支持 Skill 的工具。请保留其中的源码、样式、图片和许可证。已有旧版技能的项目需要更新这份目录。
+- **使用 React 组件包**　在仓库根目录运行以下命令。需要 Node.js 22 和 pnpm 11.7.0。组件包要求 React 与 React DOM 19，使用方无需安装 Tailwind。
+- **直接复制源码**　按[源码接入步骤](skills/sunny-ui-design/references/glass-controls.md)保留完整的 `assets/appearance/` 和两个指定版本的 UI SDK。历史版本的组件包和技能见 [GitHub Releases](https://github.com/xudong7587/sunny-ui-design-system/releases)。
 
 ```sh
 pnpm install --frozen-lockfile
-pnpm dev
 pnpm typecheck
 pnpm build
+node docs/verify-glass-exports.mjs
+pnpm pack
 ```
+
+将生成的 tgz 复制到宿主项目，执行 `pnpm add ./xudong7587-sunny-ui-design-system-2.4.0.tgz @phosphor-icons/react@2.1.10`。从包根导入 `StudioButton`、`StudioSearch`、`StudioSlider` 和 `useStudioGlassControls`，在入口引入同包 `/styles.css`。详见[可直接复用的接入示例](skills/sunny-ui-design/references/integration.md#液态玻璃控件)。只用独立玻璃控件时，可选 `/glass-controls` 和 `/glass-controls.css`。
+
+## 运行演示
+
+运行 `pnpm dev`，在本地地址后加 `?glass` 打开交互示例。
+
+`pnpm demo:offline` 生成可直接打开的 `.local-tests/controls-2.4/SunnyUI.html`。在已运行的本地服务上设置 `SUNNY_UI_TEST_URL` 后可运行 `pnpm test:glass` 和 `pnpm test:gallery`。
 
 默认演示运行 `demo/StudioDemo.tsx`。在外观中选择「液态玻璃」，打开「主按钮微调」调节。宽屏显示实时样例，缩小到 960px 后直接调整底栏。项目示例仅在当前会话内编辑，外观偏好在本机保存。`?classic` 提供原有三档圆角控件演示。
 
